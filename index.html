@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <title>PlaycodeX Workspace</title>
+    <title>PlaycodeX · Codes & Cashback</title>
 
     <!-- PlaycodeX PWA -->
     <link rel="manifest" href="manifest.json">
@@ -25,10 +25,12 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
     <script src="https://www.google.com/recaptcha/api.js?render=6LdjKNAtAAAAADGMyiyq61CH79sj62xSUw18AKBw"></script>
     
     
-    <link rel="stylesheet" href="styles.css?v=20261113"><link rel="stylesheet" href="app-refresh.css?v=20261113">
+    <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202">
+<link rel="stylesheet" href="cashback.css?v=20261202">
 </head>
 <body>
 
@@ -332,6 +334,7 @@
                 <a role="button" tabindex="0" class="nav-item active" onclick="showManageAccount(); document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active')); this.classList.add('active');"><span class="material-icons-round">dashboard</span> Dashboard</a>
                 <a role="button" tabindex="0" class="nav-item" onclick="showMyOrders(); document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active')); this.classList.add('active');"><span class="material-icons-round">receipt_long</span> My Orders</a>
                 <a role="button" tabindex="0" class="nav-item" onclick="showTransactionHistory(); document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active')); this.classList.add('active');"><span class="material-icons-round">history</span> Transaction History</a>
+                <a role="button" tabindex="0" class="nav-item" onclick="showCashbackHistory()"><span class="material-icons-round">redeem</span> Cashback History</a>
                 <a role="button" tabindex="0" class="nav-item" onclick="startChangePinFlow()"><span class="material-icons-round">password</span> Change PIN</a>
                 <a role="button" tabindex="0" class="nav-item text-error" style="margin-top: auto;" onclick="executeSignOut(event)"><span class="material-icons-round text-error">logout</span> Secure Sign Out</a>
             </nav>
@@ -369,7 +372,7 @@
                         <hr>
                         <div class="dropdown-item" onclick="showManageAccount()"><span class="material-icons-round">dashboard</span> <span>Dashboard Home</span></div>
                         <div class="dropdown-item" onclick="showMyOrders()"><span class="material-icons-round">receipt_long</span> <span>My Orders</span></div>
-                        <div class="dropdown-item" onclick="showTransactionHistory()"><span class="material-icons-round">history</span> <span>Transaction History</span></div>
+                        <div class="dropdown-item" onclick="showCashbackHistory()"><span class="material-icons-round">redeem</span> <span>Cashback History</span></div><div class="dropdown-item" onclick="showTransactionHistory()"><span class="material-icons-round">history</span> <span>Transaction History</span></div>
                         <hr>
                         <div class="dropdown-item dropdown-signout" onclick="executeSignOut(event)"><span class="material-icons-round">logout</span> <span>Secure Sign Out</span></div>
                     </div>
@@ -393,7 +396,7 @@
                 </div>
             </div>
 
-<nav class="mobile-dock" aria-label="Main navigation"><button data-page="manageAccount" onclick="showManageAccount()"><span class="material-icons-round">space_dashboard</span>Home</button><button data-page="myOrdersSection" onclick="showMyOrders()"><span class="material-icons-round">confirmation_number</span>Orders</button><button data-page="transactionHistorySection" onclick="showTransactionHistory()"><span class="material-icons-round">swap_horiz</span>Activity</button><button onclick="payToFriend()"><span class="material-icons-round">north_east</span>Send</button></nav><div class="content-container">
+<nav class="mobile-dock" aria-label="Main navigation"><button data-page="manageAccount" onclick="showManageAccount()"><span class="material-icons-round">space_dashboard</span>Home</button><button data-page="myOrdersSection" onclick="showMyOrders()"><span class="material-icons-round">confirmation_number</span>Orders</button><button data-page="transactionHistorySection" onclick="showTransactionHistory()"><span class="material-icons-round">swap_horiz</span>Activity</button><button data-page="cashbackHistorySection" onclick="showCashbackHistory()"><span class="material-icons-round">redeem</span>Cashback</button><button onclick="payToFriend()"><span class="material-icons-round">north_east</span>Send</button></nav><div class="content-container">
                 
                 <div id="manageAccount">
                     <div class="greeting-section">
@@ -408,6 +411,7 @@
                         </div>
                     </div>
 
+                    <div class="cb-hero"><div class="cb-hero-copy"><div class="cb-eyebrow"><img src="icons/google-play.svg" alt="Google Play"> GOOGLE PLAY REDEEM CODES</div><h2>Play more.<br>Get rewarded.</h2><p>16% base discount, credited as cashback after IGST and applicable surge deductions.</p><button class="btn cb-hero-btn" onclick="orderCode()">Order a code <span class="material-icons-round">arrow_forward</span></button></div><div class="cb-hero-art"><span>BASE DISCOUNT</span><strong>16<small>%</small></strong><span>PLAYCODEX CASHBACK</span><button onclick="showCashbackHistory()">View rewards ↗</button></div></div>
                     <div class="section-header">
                         <span class="material-icons-round" style="color:var(--md-sys-color-primary)">apps</span> Make your next move
                     </div>
@@ -424,10 +428,10 @@
                         </button>
 
                         <button class="service-card order" onclick="orderCode()">
-                            <div class="service-icon"><span class="material-icons-round">qr_code_2</span></div>
+                            <div class="service-icon"><img class="cb-play-icon" src="icons/google-play.svg" alt="Google Play"></div>
                             <div class="service-body">
-                                <div class="service-name">Order Play Code</div>
-                                <div class="service-desc">Choose an amount. Review. Confirm.</div>
+                                <div class="service-name">Google Play Redeem Code</div>
+                                <div class="service-desc">16% base discount · net cashback after deductions.</div>
                             </div>
                             <span class="material-icons-round service-arrow">arrow_forward_ios</span>
                         </button>
@@ -441,6 +445,7 @@
                             <span class="material-icons-round service-arrow">arrow_forward_ios</span>
                         </button>
 
+                        <button class="service-card cb-service" onclick="showCashbackHistory()"><div class="service-icon"><span class="material-icons-round">redeem</span></div><div class="service-body"><div class="service-name">PlaycodeX Cashback</div><div class="service-desc">Track every reward and its breakdown.</div></div><span class="material-icons-round service-arrow">arrow_forward_ios</span></button>
                         <button class="service-card history" onclick="showTransactionHistory()">
                             <div class="service-icon"><span class="material-icons-round">bar_chart</span></div>
                             <div class="service-body">
@@ -469,7 +474,7 @@
                         </button>
                     </div>
 
-<div class="workspace-tip"><span class="material-icons-round">receipt_long</span><div><strong>Keep track of every move.</strong><p>Find code orders in My Orders and payments in Activity.</p></div><button class="btn btn-secondary btn-sm" onclick="showMyOrders()">View orders ↗</button></div>
+<div class="workspace-tip"><span class="material-icons-round">receipt_long</span><div><strong>Keep track of every move.</strong><p>Find code orders in My Orders and payments in Activity. Google Play is a trademark of Google LLC; PlaycodeX is independent.</p></div><button class="btn btn-secondary btn-sm" onclick="showMyOrders()">View orders ↗</button></div>
                 </div>
 
                 <div id="transactionHistorySection" style="display: none;">
@@ -484,12 +489,13 @@
                         <button class="filter-btn" onclick="filterTransactions('withdrawal')">Withdrawals</button>
                         <button class="filter-btn" onclick="filterTransactions('transfer_in')">Received</button>
                         <button class="filter-btn" onclick="filterTransactions('transfer_out')">Sent</button>
-                        <button class="filter-btn" onclick="filterTransactions('order')">Orders</button>
+                        <button class="filter-btn" onclick="filterTransactions('order')">Orders</button><button class="filter-btn" onclick="filterTransactions('cashback')">Cashback</button><button class="filter-btn" onclick="filterTransactions('refund')">Refunds</button>
                     </div>
                     
                     <div class="transactions-list" id="transactionsList"></div>
                 </div>
 
+                <section id="cashbackHistorySection" style="display:none"><div class="cb-page-head"><div><div class="cb-eyebrow">REWARDS / PLAYCODEX</div><h2>Cashback history</h2><p>Every rupee, accounted for.</p></div><button class="btn btn-outlined" onclick="showManageAccount()">Back to home</button></div><div class="cb-total-card"><span>TOTAL CASHBACK EARNED</span><strong id="cashbackTotal">₹0.00</strong><p id="cashbackCount">0 rewards credited</p></div><details class="cb-terms"><summary>How cashback works</summary><p>16% base discount minus 5% IGST deduction on the code value, minus surge: 0% up to ₹300; 3% above ₹300 and below ₹500; 5% from ₹500. Cashback is credited to your PlaycodeX balance after order completion. One credit per order.</p></details><div id="cashbackList" class="cb-list" aria-live="polite"></div></section>
                 <div id="myOrdersSection" style="display: none;">
                     <div class="flex justify-between items-center mb-6" style="flex-wrap: wrap; gap: 14px;">
                         <div>
@@ -695,14 +701,14 @@
 
     <div id="orderCodeModal" class="modal">
         <div class="modal-content">
-            <div class="modal-header"><h2 class="modal-title">Order a code <small class="step-caption">01 / Details</small></h2><button class="modal-close" onclick="closeModal('orderCodeModal')"><span class="material-icons-round">close</span></button></div>
+            <div class="modal-header"><h2 class="modal-title"><img class="cb-title-icon" src="icons/google-play.svg" alt=""> Google Play code <small class="step-caption">01 / Details</small></h2><button class="modal-close" onclick="closeModal('orderCodeModal')"><span class="material-icons-round">close</span></button></div>
             <div class="modal-body">
                 <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" id="orderAmount" class="form-control" placeholder="0" min="10" step="0.01" inputmode="decimal" oninput="updateOrderSummary()"></div>
                 
                 <div class="bg-surface-variant">
                     <div class="flex justify-between text-sm mb-2"><span class="text-muted">Current Balance:</span><span class="font-semibold" id="currentBalanceDisplay">₹0</span></div>
                     <div class="flex justify-between text-sm"><span class="text-muted">Balance After:</span><span class="font-semibold" id="balanceAfterDisplay">₹0</span></div>
-                </div>
+                </div><div class="cb-preview"><strong>Estimated cashback after completion</strong><div id="orderCashbackPreview"></div></div>
             </div>
             <div class="modal-footer"><button class="btn btn-outlined" onclick="closeModal('orderCodeModal')">Cancel</button><button class="btn btn-primary" onclick="submitOrder()">Review order →</button></div>
         </div>
@@ -798,7 +804,7 @@
             </div>
             <div class="header-actions">
                 <button class="btn btn-primary btn-sm" onclick="showGenerateCodeModal()"><span class="material-icons-round" style="font-size:18px">vpn_key</span> Generate Code</button>
-                <button class="btn btn-secondary btn-sm" onclick="showPushNotificationModal()"><span class="material-icons-round" style="font-size:18px">campaign</span> Push Alert</button>
+                <button class="btn btn-primary btn-sm" onclick="openCashbackAdmin()"><span class="material-icons-round">redeem</span> Issue Cashback</button><button class="btn btn-secondary btn-sm" onclick="showPushNotificationModal()"><span class="material-icons-round" style="font-size:18px">campaign</span> Push Alert</button>
                 <button class="btn btn-outlined btn-sm" onclick="logoutAdmin()">Sign Out</button>
             </div>
         </header>
@@ -1035,7 +1041,9 @@
     
 
     
-    <script src="app.js?v=20261113"></script><script src="transaction-flow.js?v=20261113"></script>
+    <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminOrders" class="cb-list"></div></div></div></div>
+<div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
+<script src="app.js?v=20261202"></script><script src="cashback-policy.js?v=20261202"></script><script src="cashback.js?v=20261202"></script><script src="transaction-flow.js?v=20261202"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">
@@ -1043,7 +1051,7 @@
   <div class="modal-body"><div class="flow-progress" aria-label="Transaction progress"><span>1 Details</span><span id="reviewStep">2 Review</span><span id="pinStep">3 Confirm</span></div>
    <div class="payment-recipient"><span class="material-icons-round" id="flowIcon">confirmation_number</span><p id="flowRecipient"></p><small id="flowAccount"></small><strong id="flowAmount"></strong></div>
    <div class="payment-breakdown"><span>Payment from</span><strong>PlaycodeX balance</strong><span>Balance after payment</span><strong id="flowBalance"></strong></div>
-   <p id="flowMessage" class="flow-message" role="status" aria-live="polite"></p>
+   <div id="reviewCashback" class="cb-preview" hidden></div><p id="flowMessage" class="flow-message" role="status" aria-live="polite"></p>
    <form id="paymentPinForm" hidden onsubmit="event.preventDefault(); confirmTransaction()"><label for="paymentPin">Enter your 4-digit PIN to confirm</label><input id="paymentPin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" class="form-control" placeholder="••••" aria-describedby="flowError"><p class="pin-helper">Your PIN is only needed to confirm this payment.</p></form>
    <p id="flowError" class="flow-error" role="alert"></p>
   </div>

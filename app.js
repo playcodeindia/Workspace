@@ -114,8 +114,8 @@
         let newPinTemp = '';
 
         function formatINR(amount) {
-            const roundedAmount = Math.round(Number(amount) || 0);
-            return '₹' + roundedAmount.toLocaleString('en-IN');
+            const n = Number(amount) || 0;
+            return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:2});
         }
 
         function escapeHtml(value) {
@@ -463,7 +463,7 @@
                 showAnimatedToast('No Google account is linked.', 'warning');
                 return;
             }
-            if (!confirm('Unlink Google account from this PlayCode account?')) return;
+            if (!await siteConfirm('Unlink Google account from this PlayCode account?')) return;
 
             try {
                 await database.ref('users/' + currentUser.accNo).update({
@@ -918,6 +918,7 @@
             const manage = document.getElementById('manageAccount');
             if (orders) orders.style.display = 'none';
             if (history) history.style.display = 'none';
+            if (typeof closeCashbackPage==='function') closeCashbackPage();
             if (manage) manage.style.display = 'block';
             document.body.style.overflow = '';
             try { loadUserNotifications(false); } catch (e) { console.warn('Notification init failed:', e); }
@@ -925,9 +926,9 @@
             window.scrollTo(0, 0);
         }
         function toggleUserMenu() { document.getElementById('userDropdown').classList.toggle('show'); }
-        function showManageAccount() { document.getElementById('myOrdersSection').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'none'; document.getElementById('manageAccount').style.display = 'block'; loadUserNotifications(false); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('manageAccount'); }
-        function showMyOrders() { document.getElementById('manageAccount').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'none'; document.getElementById('myOrdersSection').style.display = 'block'; loadUserOrders(); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('myOrdersSection'); }
-        function showTransactionHistory() { document.getElementById('manageAccount').style.display = 'none'; document.getElementById('myOrdersSection').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'block'; loadTransactionHistory(); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('transactionHistorySection'); }
+        function showManageAccount() { closeCashbackPage(); document.getElementById('myOrdersSection').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'none'; document.getElementById('manageAccount').style.display = 'block'; loadUserNotifications(false); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('manageAccount'); }
+        function showMyOrders() { closeCashbackPage(); document.getElementById('manageAccount').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'none'; document.getElementById('myOrdersSection').style.display = 'block'; loadUserOrders(); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('myOrdersSection'); }
+        function showTransactionHistory() { closeCashbackPage(); document.getElementById('manageAccount').style.display = 'none'; document.getElementById('myOrdersSection').style.display = 'none'; document.getElementById('transactionHistorySection').style.display = 'block'; loadTransactionHistory(); document.getElementById('userDropdown').classList.remove('show'); sidebar.classList.remove('active'); syncAppNavigation('transactionHistorySection'); }
         
         function loadUserData() { 
             if (currentUser) { 
@@ -946,12 +947,15 @@
         function initRealTimeListeners() {
             if (!currentUser) return;
             Object.keys(realTimeListeners).forEach(key => { if (realTimeListeners[key]) realTimeListeners[key](); });
-            realTimeListeners.balance = database.ref('users/' + currentUser.accNo + '/balance').on('value', (snapshot) => {
+            const balanceRef = database.ref('users/' + currentUser.accNo + '/balance');
+            const balanceHandler = balanceRef.on('value', (snapshot) => {
                 if (snapshot.exists() && currentUser) { const newBalance = snapshot.val(); if (newBalance !== currentUser.balance) { currentUser.balance = newBalance; updateBalanceDisplay(); } }
             });
+            realTimeListeners.balance = () => balanceRef.off('value', balanceHandler);
         }
 
         async function executeSignOut(event) {
+            closeCashbackPage();
             if (event) event.stopPropagation();
             localStorage.setItem('playcodex_manual_logout', '1');
             try {
@@ -1092,10 +1096,10 @@
             }).catch(e => showAnimatedToast(e.message, 'error'));
         }
 
-        function clearAllNotifications(event) {
+        async function clearAllNotifications(event) {
             if (event) event.stopPropagation();
             if (!currentUser) return;
-            if (!confirm('Clear all notifications?')) return;
+            if (!await siteConfirm('Clear all notifications?')) return;
             database.ref(`userNotifications/${currentUser.accNo}`).remove().then(() => {
                 renderUserNotifications([]);
                 showAnimatedToast('Notifications cleared', 'success');
@@ -1213,15 +1217,15 @@
                 }
                 filteredTransactions.forEach(transaction => {
                     const date = new Date(transaction.date).toLocaleString();
-                    let typeLabel = transaction.type === 'deposit' ? 'Deposit' : transaction.type === 'withdrawal' ? 'Withdrawal' : transaction.type === 'transfer_in' ? 'Received' : transaction.type === 'transfer_out' ? 'Sent' : 'Order';
+                    let typeLabel = transaction.type === 'cashback' ? 'Cashback' : transaction.type === 'refund' ? 'Refund' : transaction.type === 'deposit' ? 'Deposit' : transaction.type === 'withdrawal' ? 'Withdrawal' : transaction.type === 'transfer_in' ? 'Received' : transaction.type === 'transfer_out' ? 'Sent' : 'Order';
                     const isNegative = transaction.type === 'withdrawal' || transaction.type === 'transfer_out' || transaction.type === 'order';
                     const amountDisplay = `${isNegative ? '-' : '+'}${formatINR(transaction.amount)}`;
                     const transactionItem = document.createElement('div');
                     transactionItem.className = 'transaction-item';
                     transactionItem.innerHTML = `
-                        <div class="transaction-header"><div class="transaction-type"><span class="material-icons-round" style="font-size: 20px;">${transaction.type === 'deposit' ? 'add_circle' : transaction.type === 'withdrawal' ? 'remove_circle' : transaction.type === 'transfer_in' ? 'call_received' : transaction.type === 'transfer_out' ? 'call_made' : 'shopping_cart'}</span><span>${typeLabel}</span></div><div class="transaction-amount ${isNegative ? 'text-error' : 'text-success'}">${amountDisplay}</div></div>
-                        <p style="font-size: 13px; margin-bottom: 6px; color: var(--md-sys-color-on-surface);">${transaction.description || 'Transaction'}</p>
-                        <div class="transaction-details"><div class="transaction-meta"><span>${date}</span>${transaction.balanceAfter !== undefined ? `<span>Balance: ${formatINR(transaction.balanceAfter)}</span>` : ''}</div>${transaction.referenceId ? `<span class="text-muted text-xs">Ref: ${transaction.referenceId}</span>` : ''}</div>
+                        <div class="transaction-header"><div class="transaction-type"><span class="material-icons-round" style="font-size: 20px;">${transaction.type === 'cashback' ? 'redeem' : transaction.type === 'refund' ? 'undo' : transaction.type === 'deposit' ? 'add_circle' : transaction.type === 'withdrawal' ? 'remove_circle' : transaction.type === 'transfer_in' ? 'call_received' : transaction.type === 'transfer_out' ? 'call_made' : 'shopping_cart'}</span><span>${typeLabel}</span></div><div class="transaction-amount ${isNegative ? 'text-error' : 'text-success'}">${amountDisplay}</div></div>
+                        <p style="font-size: 13px; margin-bottom: 6px; color: var(--md-sys-color-on-surface);">${escapeHtml(transaction.description || 'Transaction')}</p>
+                        <div class="transaction-details"><div class="transaction-meta"><span>${date}</span>${transaction.transactionId ? `<span>ID: ${escapeHtml(transaction.transactionId)}</span>` : ''}${transaction.balanceAfter !== undefined ? `<span>Balance: ${formatINR(transaction.balanceAfter)}</span>` : ''}</div>${transaction.referenceId ? `<span class="text-muted text-xs">Ref: ${escapeHtml(transaction.referenceId)}</span>` : ''}</div>
                     `;
                     transactionsList.appendChild(transactionItem);
                 });
@@ -1426,7 +1430,7 @@
             finally { googleAuthInProgress = false; }
         }
 
-        function logoutAdmin() { currentAdmin = false; document.getElementById('adminPanel').style.display = 'none'; showSignIn(); clearSignInForm(); showAnimatedToast('Admin session ended', 'info'); }
+        async function logoutAdmin() { currentAdmin = false; currentUser = null; try { await auth.signOut(); } catch(e) { showAnimatedToast('Sign-out could not be verified.','error'); } document.getElementById('adminPanel').style.display = 'none'; showSignIn(); clearSignInForm(); showAnimatedToast('Admin session ended', 'info'); }
         function showAdminPanel() { document.getElementById('signinPage').style.display = 'none'; document.getElementById('adminPanel').style.display = 'flex'; window.scrollTo(0, 0); }
 
         function showGenerateCodeModal() { document.getElementById('generateCodeAmount').value = ''; document.getElementById('generatedCodeDisplaySection').style.display = 'none'; showModal('adminGenerateCodeModal'); }
@@ -1844,8 +1848,8 @@
             });
         }
 
-        function deleteUser(accNo) {
-            if (confirm('Delete user ' + accNo + '?')) database.ref('users/' + accNo).remove().then(() => {
+        async function deleteUser(accNo) {
+            if (await siteConfirm('Delete user ' + accNo + '?','Delete account')) database.ref('users/' + accNo).remove().then(() => {
                 loadAllUsers();
                 loadAllOrders();
             });
@@ -1866,33 +1870,8 @@
             });
         }
 
-        function completeOrder() {
-            const code = document.getElementById('redeemCode').value.trim();
-            if (!code) return;
-            database.ref('orders/' + selectedOrderId).update({ status: 'Completed', redeemCode: code }).then(() => {
-                loadAllOrders();
-                closeModal('orderDetailsModal');
-                showAnimatedToast('Order Completed', 'success');
-            });
-        }
-
-        function cancelOrder() {
-            if (!confirm('Refund?')) return;
-            database.ref('orders/' + selectedOrderId).once('value').then(s => {
-                const o = s.val();
-                return database.ref('users/' + o.accNo).once('value').then(us => {
-                    const u = us.val();
-                    const updates = {};
-                    updates[`orders/${selectedOrderId}/status`] = 'Cancelled';
-                    updates[`users/${o.accNo}/balance`] = (u.balance || 0) + o.amount;
-                    return database.ref().update(updates);
-                });
-            }).then(() => {
-                loadAllOrders();
-                closeModal('orderDetailsModal');
-                showAnimatedToast('Order Refunded', 'success');
-            });
-        }
+        function completeOrder() { return finishCashbackOrder('complete'); }
+        function cancelOrder() { return finishCashbackOrder('refund'); }
 
         // ==========================================
         // MISC UI
@@ -1905,7 +1884,7 @@
         function showModal(modalId) { const el = document.getElementById(modalId); if (!el) return; clearTimeout(modalTimers.get(modalId)); el.style.display = 'flex'; el.classList.add('show'); document.body.style.overflow = 'hidden'; }
         function closeModal(modalId) { const el = document.getElementById(modalId); if (!el) return; el.classList.remove('show'); clearTimeout(modalTimers.get(modalId)); modalTimers.set(modalId,setTimeout(() => { if(!el.classList.contains('show')) el.style.display = 'none'; }, 180)); document.body.style.overflow = document.querySelector('.modal.show') ? 'hidden' : ''; }
         
-        window.onclick = function(event) { if (event.target.classList.contains('modal')) { if(event.target.id === 'transactionFlowModal') cancelTransactionFlow(); else closeModal(event.target.id); } }
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) { if(event.target.id === 'siteConfirmModal') settleSiteConfirm(false); else if(event.target.id === 'transactionFlowModal') cancelTransactionFlow(); else closeModal(event.target.id); } }
 
         document.addEventListener('DOMContentLoaded', function() { 
             document.getElementById('transferAmount')?.addEventListener('input', updateTransferSummary); 

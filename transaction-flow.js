@@ -13,6 +13,7 @@ function requirePaymentUser() { if (!currentUser?.accNo) throw new Error('Please
 function updateOrderSummary() {
     const amount = Number(flowEl('orderAmount').value) || 0;
     flowEl('balanceAfterDisplay').textContent = formatINR(Math.max(0, Number(currentUser?.balance || 0) - amount));
+    updateCashbackPreview(amount);
 }
 function orderCode() {
     if(paymentBusy) return;
@@ -55,6 +56,8 @@ async function preparePayment(kind) {
         flowEl('flowTitle').textContent=kind==='transfer'?'Review payment':'Review order';
         flowEl('flowIcon').textContent=kind==='transfer'?'person':'confirmation_number';
         flowEl('flowMessage').textContent='Check these details before you continue.';
+        flowEl('reviewCashback').hidden=kind!=='order';
+        flowEl('reviewCashback').innerHTML=kind==='order'?cbBreakdown(PlaycodeCashback.calculate(amount)):'';
         flowEl('flowError').textContent='';flowEl('flowContinue').textContent='Continue →';flowEl('flowContinue').disabled=false;
         flowEl('flowBack').textContent='Edit details';flowEl('flowBack').hidden=false;flowEl('flowBack').disabled=false;
         flowEl('reviewStep').classList.add('active');flowEl('pinStep').classList.remove('active');
@@ -132,8 +135,8 @@ async function confirmTransaction() {
     } finally {flowEl('paymentPin').value='';paymentBusy=false;flowEl('flowContinue').disabled=false;flowEl('flowBack').disabled=false;}
 }
 function syncAppNavigation(page) {
-    const pages=['manageAccount','myOrdersSection','transactionHistorySection'];
-    document.querySelectorAll('.nav-links .nav-item').forEach((el,i)=>{if(i<3)el.classList.toggle('active',pages[i]===page);});
+    const pages=['manageAccount','myOrdersSection','transactionHistorySection','cashbackHistorySection'];
+    document.querySelectorAll('.nav-links .nav-item').forEach((el,i)=>{if(i<4)el.classList.toggle('active',pages[i]===page);});
     document.querySelectorAll('.mobile-dock [data-page]').forEach(el=>el.setAttribute('aria-current',el.dataset.page===page?'page':'false'));
 }
 // Safe rendering and race-resistant recipient lookup.
