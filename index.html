@@ -25,12 +25,11 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
     <script src="https://www.google.com/recaptcha/api.js?render=6LdjKNAtAAAAADGMyiyq61CH79sj62xSUw18AKBw"></script>
     
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
-<link rel="stylesheet" href="cashback.css?v=20261202">
+<link rel="stylesheet" href="cashback.css?v=20261202-rtdb1">
 </head>
 <body>
 
@@ -495,7 +494,7 @@
                     <div class="transactions-list" id="transactionsList"></div>
                 </div>
 
-                <section id="cashbackHistorySection" style="display:none"><div class="cb-page-head"><div><div class="cb-eyebrow">REWARDS / PLAYCODEX</div><h2>Cashback history</h2><p>Every rupee, accounted for.</p></div><button class="btn btn-outlined" onclick="showManageAccount()">Back to home</button></div><div class="cb-total-card"><span>TOTAL CASHBACK EARNED</span><strong id="cashbackTotal">₹0.00</strong><p id="cashbackCount">0 rewards credited</p></div><details class="cb-terms"><summary>How cashback works</summary><p>16% base discount minus 5% IGST deduction on the code value, minus surge: 0% up to ₹300; 3% above ₹300 and below ₹500; 5% from ₹500. Cashback is credited to your PlaycodeX balance after order completion. One credit per order.</p></details><div id="cashbackList" class="cb-list" aria-live="polite"></div></section>
+                <section id="cashbackHistorySection" style="display:none"><div class="cb-page-head"><div><div class="cb-eyebrow">REWARDS / PLAYCODEX</div><h2>Cashback history</h2><p>Every rupee, accounted for.</p></div><button class="btn btn-outlined" onclick="showManageAccount()">Back to home</button></div><div class="cb-total-card"><span>TOTAL CASHBACK EARNED</span><strong id="cashbackTotal">₹0.00</strong><p id="cashbackCount">0 rewards credited</p></div><details class="cb-terms"><summary>How cashback works</summary><p>16% base discount minus 5% IGST deduction on the code value, minus surge: 0% up to ₹300; 3% above ₹300 and below ₹500; 5% from ₹500. New cashback is credited to your separate cashback wallet after order completion. One credit per order.</p></details><div id="cashbackList" class="cb-list" aria-live="polite"></div></section>
                 <div id="myOrdersSection" style="display: none;">
                     <div class="flex justify-between items-center mb-6" style="flex-wrap: wrap; gap: 14px;">
                         <div>
@@ -703,7 +702,7 @@
         <div class="modal-content">
             <div class="modal-header"><h2 class="modal-title"><img class="cb-title-icon" src="icons/google-play.svg" alt=""> Google Play code <small class="step-caption">01 / Details</small></h2><button class="modal-close" onclick="closeModal('orderCodeModal')"><span class="material-icons-round">close</span></button></div>
             <div class="modal-body">
-                <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" id="orderAmount" class="form-control" placeholder="0" min="10" step="0.01" inputmode="decimal" oninput="updateOrderSummary()"></div>
+                <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" id="orderAmount" class="form-control" placeholder="0" min="10" step="0.01" inputmode="decimal" oninput="handleCashbackAmountInput()"></div>
 
                 <div class="cashback-use-card" id="cashbackUseCard">
                     <div class="cashback-use-header">
@@ -720,11 +719,11 @@
                     </div>
                     <div class="swipe-cashback" id="cashbackSwipe" aria-disabled="true">
                         <div class="swipe-fill"></div>
-                        <div class="swipe-label default"><span class="material-icons-round">keyboard_double_arrow_right</span><span>Swipe to use cashback</span></div>
-                        <div class="swipe-label success"><span class="material-icons-round">check_circle</span><span>Cashback applied</span></div>
-                        <button type="button" class="swipe-thumb" id="cashbackSwipeThumb" aria-label="Swipe to use cashback"><span class="material-icons-round">chevron_right</span></button>
+                        <div class="swipe-label default"><span class="material-icons-round">keyboard_double_arrow_left</span><span>Swipe left to use cashback</span></div>
+                        <div class="swipe-label success"><svg class="cashback-tick" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M9 16l5 5 9-10"/></svg><span>Cashback applied</span></div>
+                        <button type="button" class="swipe-thumb" id="cashbackSwipeThumb" aria-label="Apply or remove cashback"><span class="material-icons-round">chevron_left</span></button>
                     </div>
-                    <p class="cashback-use-footnote">Genz mode on ✨ — swipe right to lock in the cashback. Tap the active bar to remove it.</p>
+                    <button type="button" id="cashbackRemove" class="cashback-remove" hidden>Remove cashback</button><p class="cashback-use-footnote">Swipe left to apply rewards. Tap Remove to undo.</p>
                 </div>
 
                 <div class="bg-surface-variant">
@@ -1066,7 +1065,7 @@
     
     <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminOrders" class="cb-list"></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="app.js?v=20261202a"></script><script src="cashback-policy.js?v=20261202a"></script><script src="cashback.js?v=20261202a"></script><script src="transaction-flow.js?v=20261202a"></script>
+<script src="app.js?v=20261202-rtdb1"></script><script src="cashback-policy.js?v=20261202-rtdb1"></script><script src="cashback-rtdb.js?v=20261202-rtdb1"></script><script src="cashback.js?v=20261202-rtdb1"></script><script src="transaction-flow.js?v=20261202-rtdb1"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">

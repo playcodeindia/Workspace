@@ -24,13 +24,13 @@ function resetCashbackSwipe(keepAmount=false) {
     const thumb = flowEl('cashbackSwipeThumb');
     const wrap = flowEl('cashbackUseCard');
     const badge = flowEl('availableCashbackBadge');
-    if (thumb) thumb.style.left = '6px';
+    if (thumb) thumb.style.right = '6px';
     if (card) {
         card.classList.remove('active','ready','success-pop');
         card.setAttribute('aria-disabled', String(maxCashbackUsable(Number(flowEl('orderAmount')?.value || 0)) <= 0));
         card.dataset.used = 'false';
         const fill = card.querySelector('.swipe-fill');
-        if (fill && thumb) fill.style.width = (thumb.offsetWidth + 12) + 'px';
+        if (fill) fill.style.width = '';
     }
     if (wrap) wrap.classList.remove('is-active');
     if (badge) badge.classList.remove('on');
@@ -65,8 +65,10 @@ function updateOrderSummary() {
         card.setAttribute('aria-disabled','false');
     } else if (!flowEl('orderCashbackAmount').value && !cashbackSwipeActive) {
         card.classList.remove('ready');
-        card.setAttribute('aria-disabled','false');
+        card.setAttribute('aria-disabled','true');
     }
+    flowEl('cashbackSwipeThumb').disabled = !cashbackSwipeActive && normalizedCashbackAmount(amount)<=0;
+    flowEl('cashbackRemove').hidden=!cashbackSwipeActive;
     flowEl('payableAfterCashbackDisplay').textContent = formatINR(payable);
     flowEl('balanceAfterDisplay').textContent = formatINR(Math.max(0, balance - payable));
     updateCashbackPreview(amount);
@@ -114,6 +116,7 @@ async function preparePayment(kind) {
         requirePaymentUser();
         const amount=readPaymentAmount(flowEl(kind==='order'?'orderAmount':'transferAmount').value,kind==='order'?10:0.01);
         const cashbackUsed = kind==='order' && cashbackSwipeActive ? normalizedCashbackAmount(amount) : 0;
+        if(kind==='order') PlaycodeCashback.calculate(amount);
         if(kind==='order' && cashbackSwipeActive && cashbackUsed <= 0) throw new Error('Enter a cashback amount and swipe to confirm it.');
         const payableAmount = kind==='order' ? Math.max(0, Math.round((amount - cashbackUsed) * 100) / 100) : amount;
         if(payableAmount>balanceOf(currentUser)) throw new Error('Not enough balance. Add funds or lower the amount.');
@@ -151,7 +154,7 @@ function advanceTransactionFlow() {
     if(paymentStage!=='review'||!paymentDraft)return;
     paymentStage='pin';flowEl('flowTitle').textContent='Confirm with your PIN';flowEl('paymentPinForm').hidden=false;
     flowEl('flowContinue').textContent=paymentDraft.kind==='order'?'Confirm order':'Confirm payment';
-    flowEl('flowMessage').textContent='Confirming will deduct '+formatINR(paymentDraft.amount)+' from your balance.';
+    flowEl('flowMessage').textContent='Confirming will deduct '+formatINR(paymentDraft.amount)+' from your main balance'+(paymentDraft.cashbackUsed?' and '+formatINR(paymentDraft.cashbackUsed)+' from cashback.':'.');
     flowEl('reviewStep').classList.remove('active');flowEl('pinStep').classList.add('active');flowEl('paymentPin').focus();
 }
 function editTransactionDetails() {
@@ -176,6 +179,7 @@ async function confirmTransaction() {
         const senderSnapshot=await database.ref('users/'+draft.sender).once('value');
         if(!senderSnapshot.exists())throw new Error('Account not found. Please sign in again.');
         const sender=senderSnapshot.val();
+        if(!auth.currentUser||sender.googleUid!==auth.currentUser.uid)throw new Error('Please sign in with your linked Google account.');
         if(String(sender.pin)!==pin)throw new Error('Incorrect PIN. Please try again.');
         const senderCashback = Number(sender.cashbackBalance || 0) > 0 ? Math.round(Number(sender.cashbackBalance || 0) * 100) / 100 : 0;
         if(balanceOf(sender)<draft.amount)throw new Error('Your balance has changed. Add funds or edit the amount.');
@@ -188,7 +192,7 @@ async function confirmTransaction() {
             const orderId='ORD'+id,transactionId='TX'+id;
             updates[`users/${draft.sender}/cashbackBalance`] = cashbackAfter;
             updates[`orders/${orderId}`]={orderId,accNo:draft.sender,fullName:sender.fullName,amount:draft.orderAmount,status:'Pending',date,agentCode:sender.agentCode || '',payableAmount:draft.amount,cashbackUsed:Math.round(Number(draft.cashbackUsed || 0) * 100) / 100};
-            updates[`transactions/${transactionId}`]={transactionId:transactionId,accNo:draft.sender,type:'order',amount:draft.amount,description:`Order ${orderId}${draft.cashbackUsed?` · Cashback used ${formatINR(draft.cashbackUsed)}`:''}`,date,balanceAfter:after,referenceId:orderId,orderAmount:draft.orderAmount,cashbackUsed:Math.round(Number(draft.cashbackUsed || 0) * 100) / 100};
+            updates[`transactions/${transactionId}`]={transactionId:transactionId,accNo:draft.sender,type:'order',amount:draft.amount,description:`Order ${orderId}${draft.cashbackUsed?` · Cashback used ${formatINR(draft.cashbackUsed)}`:''}`,date,balanceAfter:after,referenceId:orderId,orderAmount:draft.orderAmount,cashbackUsed:Math.round(Number(draft.cashbackUsed || 0) * 100) / 100,cashbackBalanceAfter:cashbackAfter};
         } else {
             const receiverSnapshot=await database.ref('users/'+draft.account).once('value');
             if(!receiverSnapshot.exists())throw new Error('Recipient is no longer available.');
@@ -205,7 +209,7 @@ async function confirmTransaction() {
         // Existing backend uses one atomic multi-path update. Server-side balance
         // enforcement is still required for concurrent transactions across devices.
         writeStarted=true;await database.ref().update(updates);
-        currentUser.balance=after;if(draft.kind==='order') currentUser.cashbackBalance = Math.max(0, Math.round(((Number(currentUser.cashbackBalance || 0) - Number(draft.cashbackUsed || 0)) * 100)) / 100);paymentStage='success';flowEl('flowIcon').textContent='check_circle';
+        if(String(currentUser?.accNo)===draft.sender){currentUser.balance=after;if(draft.kind==='order')currentUser.cashbackBalance=cashbackAfter;updateBalanceDisplay();}paymentStage='success';flowEl('flowIcon').textContent='check_circle';
         flowEl('flowTitle').textContent=draft.kind==='order'?'Order placed':'Money sent';
         flowEl('flowMessage').textContent=draft.kind==='order'?(draft.cashbackUsed?`Your order is pending fulfilment. ${formatINR(draft.cashbackUsed)} cashback has been used successfully.`:'Your order is pending fulfilment. Track it in My Orders.'):'Payment completed. You can find it in Activity.';
         flowEl('paymentPinForm').hidden=true;flowEl('flowBack').hidden=true;flowEl('flowContinue').textContent='Done';
@@ -240,69 +244,25 @@ function displaySearchResults(users) {
     if(!matches.length){const empty=document.createElement('p');empty.className='search-result-item';empty.textContent='No matching accounts';box.appendChild(empty);}
     matches.forEach(user=>{const item=document.createElement('button');item.type='button';item.className='search-result-item';item.textContent=`${user.fullName} · ${user.accNo}`;item.onclick=()=>{++recipientSearchSequence;flowEl('friendAccNo').value=user.accNo;flowEl('friendName').textContent=`${user.fullName} (${user.accNo})`;flowEl('friendInfo').style.display='block';box.style.display='none';updateTransferSummary();};box.appendChild(item);});box.style.display='block';
 }
-function initCashbackSwipe() {
-    const card = flowEl('cashbackSwipe');
-    const thumb = flowEl('cashbackSwipeThumb');
-    if (!card || !thumb || card.dataset.bound === 'true') return;
-    card.dataset.bound = 'true';
-    let dragging = false, startX = 0, startLeft = 6;
-    const minLeft = 6;
-    const maxLeft = () => Math.max(minLeft, card.clientWidth - thumb.offsetWidth - 6);
-    const fill = () => card.querySelector('.swipe-fill');
-    const setThumb = left => { thumb.style.left = `${left}px`; if (fill()) fill().style.width = `${Math.min(card.clientWidth, left + thumb.offsetWidth + 6)}px`; };
-    const activate = () => {
-        cashbackSwipeActive = true;
-        cashbackSwipeReady = false;
-        card.classList.add('active','success-pop');
-        card.classList.remove('ready');
-        card.setAttribute('aria-disabled','false');
-        card.dataset.used='true';
-        thumb.style.left = `${maxLeft()}px`;
-        if (fill()) fill().style.width = '100%';
-        flowEl('cashbackUseCard')?.classList.add('is-active');
-        flowEl('availableCashbackBadge')?.classList.add('on');
-        setTimeout(() => card.classList.remove('success-pop'), 520);
-        updateOrderSummary();
-    };
-    const deactivate = () => { resetCashbackSwipe(true); updateOrderSummary(); };
-    const move = clientX => {
-        const next = Math.min(maxLeft(), Math.max(minLeft, startLeft + (clientX - startX)));
-        setThumb(next);
-        return next;
-    };
-    const stop = clientX => {
-        if (!dragging) return;
-        dragging = false;
-        const finalLeft = typeof clientX === 'number' ? move(clientX) : parseFloat(thumb.style.left || minLeft);
-        const threshold = maxLeft() * 0.62;
-        if (finalLeft >= threshold && normalizedCashbackAmount(Number(flowEl('orderAmount').value || 0)) > 0) activate();
-        else deactivate();
-    };
-    thumb.addEventListener('pointerdown', e => {
-        if (card.getAttribute('aria-disabled') === 'true' || normalizedCashbackAmount(Number(flowEl('orderAmount').value || 0)) <= 0) return;
-        dragging = true;
-        cashbackSwipeReady = true;
-        card.classList.add('ready');
-        startX = e.clientX;
-        startLeft = parseFloat(thumb.style.left || minLeft);
-        thumb.setPointerCapture(e.pointerId);
-        e.preventDefault();
-    });
-    thumb.addEventListener('pointermove', e => { if (dragging) move(e.clientX); });
-    thumb.addEventListener('pointerup', e => { try { thumb.releasePointerCapture(e.pointerId); } catch {} stop(e.clientX); });
-    thumb.addEventListener('pointercancel', () => stop());
-    card.addEventListener('click', e => { if (card.classList.contains('active') && e.target !== thumb) deactivate(); });
-    window.addEventListener('resize', () => {
-        if (card.classList.contains('active')) {
-            thumb.style.left = `${maxLeft()}px`;
-            if (fill()) fill().style.width = '100%';
-        } else {
-            thumb.style.left = '6px';
-            if (fill()) fill().style.width = `${thumb.offsetWidth + 12}px`;
-        }
-    });
-    thumb.style.left = '6px';
-    if (fill()) fill().style.width = `${thumb.offsetWidth + 12}px`;
+function initCashbackSwipe(){
+ const card=flowEl('cashbackSwipe'),thumb=flowEl('cashbackSwipeThumb'),fill=card.querySelector('.swipe-fill');
+ let pointer=null,startX=0,distance=0;
+ const travel=()=>Math.max(1,card.clientWidth-thumb.offsetWidth-12);
+ const position=d=>{thumb.style.right=(6+d)+'px';fill.style.width=(thumb.offsetWidth+12+d)+'px';};
+ const apply=()=>{
+   if(normalizedCashbackAmount(Number(flowEl('orderAmount').value))<=0)return;
+   cashbackSwipeActive=true;card.classList.add('active','success-pop');card.classList.remove('ready');card.setAttribute('aria-disabled','false');card.dataset.used='true';
+   position(travel());fill.style.width='100%';flowEl('cashbackUseCard').classList.add('is-active');flowEl('availableCashbackBadge').classList.add('on');updateOrderSummary();
+   setTimeout(()=>card.classList.remove('success-pop'),600);
+ };
+ const remove=()=>{resetCashbackSwipe(true);updateOrderSummary();};
+ flowEl('cashbackRemove').addEventListener('click',remove);
+ thumb.addEventListener('pointerdown',e=>{if(thumb.disabled||cashbackSwipeActive||pointer!==null||e.button!==0)return;pointer=e.pointerId;startX=e.clientX;distance=0;thumb.setPointerCapture(pointer);card.classList.add('dragging');e.preventDefault();});
+ thumb.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;distance=Math.min(travel(),Math.max(0,startX-e.clientX));position(distance);});
+ thumb.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;pointer=null;card.classList.remove('dragging');if(distance/travel()>=.72)apply();else remove();});
+ thumb.addEventListener('pointercancel',()=>{pointer=null;card.classList.remove('dragging');remove();});
+ thumb.addEventListener('click',e=>{if(e.detail===0){if(cashbackSwipeActive)remove();else apply();}});
+ window.addEventListener('resize',()=>{if(cashbackSwipeActive){position(travel());fill.style.width='100%';}});
 }
 
 document.addEventListener('DOMContentLoaded',()=>{

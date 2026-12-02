@@ -952,6 +952,16 @@
                 if (snapshot.exists() && currentUser) { const newBalance = snapshot.val(); if (newBalance !== currentUser.balance) { currentUser.balance = newBalance; updateBalanceDisplay(); } }
             });
             realTimeListeners.balance = () => balanceRef.off('value', balanceHandler);
+            const watchedAccount=String(currentUser.accNo);
+            const rewardsRef=database.ref('users/'+watchedAccount+'/cashbackBalance');
+            const rewardsHandler=rewardsRef.on('value',snapshot=>{
+                if(!currentUser||String(currentUser.accNo)!==watchedAccount)return;
+                const previous=Number(currentUser.cashbackBalance||0);
+                currentUser.cashbackBalance=Number(snapshot.val()||0);
+                if(previous!==currentUser.cashbackBalance&&document.getElementById('orderCodeModal').classList.contains('show')){resetCashbackSwipe(true);updateOrderSummary();}
+            });
+            realTimeListeners.cashback=()=>rewardsRef.off('value',rewardsHandler);
+
         }
 
         async function executeSignOut(event) {
