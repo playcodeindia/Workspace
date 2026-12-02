@@ -29,7 +29,7 @@
     
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
-<link rel="stylesheet" href="cashback.css?v=20261202-rtdb3">
+<link rel="stylesheet" href="cashback.css?v=20261202-rtdb8">
 </head>
 <body>
 
@@ -1067,9 +1067,9 @@
     
 
     
-    <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminOrders" class="cb-list"></div></div></div></div>
+    <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminActivity" hidden><section class="fulfill-activity" aria-label="Recent account transactions"><div class="fulfill-activity-head"><div><h3>Recent transactions</h3><p id="cbAdminTransactionsCount">Latest 6 · Tap to expand</p></div><span class="material-icons-round" aria-hidden="true">history</span></div><div id="cbAdminTransactions" class="fulfill-activity-list" aria-live="polite"></div></section><section class="fulfill-activity" aria-label="Recent orders for cashback"><div class="fulfill-activity-head"><div><h3>Recent code orders</h3><p id="cbAdminOrderCount">Latest 6 · Expand to review or issue cashback</p></div><span class="material-icons-round" aria-hidden="true">redeem</span></div><div id="cbAdminOrders" class="cb-list" aria-live="polite"></div></section></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="app.js?v=20261202-rtdb3"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb2"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
+<script src="app.js?v=20261202-rtdb8"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">

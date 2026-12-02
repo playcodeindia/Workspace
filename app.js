@@ -1896,21 +1896,39 @@
                 return `<details class="fulfill-tx"><summary><span class="fulfill-tx-icon ${direction}"><span class="material-icons-round" aria-hidden="true">${icon}</span></span><span class="fulfill-tx-main"><strong>${escapeHtml(label)}</strong><small>${escapeHtml(date)}</small></span><strong class="fulfill-tx-amount ${direction}">${escapeHtml(signed)}</strong><span class="material-icons-round fulfill-tx-chevron" aria-hidden="true">expand_more</span></summary><div class="fulfill-tx-details"><dl>${field('Transaction ID',t.transactionId || t.key)}${field('Type',label)}${field('Description',t.description)}${amountField('Amount',t.amount)}${field('Date & time',date)}${field('Reference ID',t.referenceId)}${field('Status',t.status)}${amountField('Wallet balance after',t.balanceAfter)}${amountField('Code value',t.orderAmount)}${amountField('Cashback used',t.cashbackUsed)}${amountField('Cashback restored',t.cashbackRestored)}${amountField('Cashback balance after',t.cashbackBalanceAfter)}${field('Cashback source',t.source === 'manual' ? 'Admin issued' : t.source === 'automatic' ? 'Automatic' : null)}</dl></div></details>`;
             }).join('');
         }
-        async function loadFulfillTransactions(accNo, isCurrent) {
-            const list = document.getElementById('fulfillTransactions');
+        // Match historical numeric account IDs as well as current string IDs.
+        async function readRecentAccountRecords(path, accNo) {
+            const account = String(accNo);
+            const variants = [account];
+            const numeric = Number(account);
+            if (Number.isSafeInteger(numeric) && String(numeric) === account) variants.push(numeric);
+            const snapshots = await Promise.all(variants.map(value => database.ref(path).orderByChild('accNo').equalTo(value).once('value')));
+            const records = new Map();
+            snapshots.forEach(snap => snap.forEach(child => {
+                const t = child.val();
+                if(t && String(t.accNo) === account) records.set(child.key,{...t,key:child.key});
+            }));
+            return [...records.values()].sort((a,b)=>{
+                const at=fulfillTransactionTime(a.date),bt=fulfillTransactionTime(b.date);
+                return at===bt?String(b.key).localeCompare(String(a.key)):bt>at?1:-1;
+            });
+        }
+        async function loadFulfillTransactions(accNo, isCurrent, targetId='fulfillTransactions') {
+            const list = document.getElementById(targetId);
+            if(!list || !isCurrent()) return;
             try {
-                const snap = await database.ref('transactions').orderByChild('accNo').equalTo(accNo).once('value');
+                const records = await readRecentAccountRecords('transactions',accNo);
                 if (!isCurrent()) return;
-                const records = [];
-                snap.forEach(child => { const t = child.val(); if(t && String(t.accNo) === String(accNo)) records.push({...t,key:child.key}); });
                 list.innerHTML = renderFulfillTransactions(records);
+                const count = document.getElementById(targetId+'Count');
+                if(count) count.textContent = `Showing ${Math.min(6,records.length)} of ${records.length} transactions · Tap to expand`;
             } catch(error) {
                 if (!isCurrent()) return;
                 list.replaceChildren();
                 const message = document.createElement('p'); message.className='fulfill-activity-note';
                 message.textContent = 'Unable to load transaction history. Check the connection or admin database permissions.';
                 const retry = document.createElement('button'); retry.type='button'; retry.className='btn btn-outlined btn-sm'; retry.textContent='Retry';
-                retry.onclick=()=>{ if(!isCurrent())return; list.replaceChildren(); list.textContent='Loading transactions…'; loadFulfillTransactions(accNo,isCurrent); };
+                retry.onclick=()=>{ if(!isCurrent())return; list.replaceChildren(); list.textContent='Loading transactions…'; loadFulfillTransactions(accNo,isCurrent,targetId); };
                 list.append(message,retry);
             }
         }
