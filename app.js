@@ -1868,16 +1868,71 @@
         // ==========================================
         // ADMIN — ORDER FULFILMENT
         // ==========================================
-        function showOrderDetails(orderId) {
-            selectedOrderId = orderId;
-            database.ref('orders/' + orderId).once('value').then(s => {
+        let fulfillRequestSequence = 0;
+        const fulfillTypes = {
+            deposit: ['Deposit','south_west','credit'], withdrawal: ['Withdrawal','north_east','debit'],
+            transfer_in: ['Money received','south_west','credit'], transfer_out: ['Money sent','north_east','debit'],
+            order: ['Code order','confirmation_number','debit'], cashback: ['Cashback credited','redeem','credit'],
+            refund: ['Refund','undo','credit'], account_creation: ['Account created','person_add','neutral']
+        };
+        function fulfillTransactionTime(value) {
+            const n = new Date(value || '').getTime();
+            return Number.isFinite(n) ? n : -Infinity;
+        }
+        function renderFulfillTransactions(records) {
+            const rows = records.filter(t => t && typeof t === 'object').sort((a,b) => {
+                const at = fulfillTransactionTime(a.date), bt = fulfillTransactionTime(b.date);
+                return at === bt ? String(b.transactionId || b.key).localeCompare(String(a.transactionId || a.key)) : bt > at ? 1 : -1;
+            }).slice(0,6);
+            if (!rows.length) return '<p class="fulfill-activity-note">No transactions found for this account.</p>';
+            const money = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) ? formatINR(Number(value)) : 'Not recorded';
+            const field = (label,value) => value == null || value === '' ? '' : `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`;
+            const amountField = (label,value) => value == null ? '' : field(label,money(value));
+            return rows.map(t => {
+                const [label,icon,direction] = Object.prototype.hasOwnProperty.call(fulfillTypes,t.type) ? fulfillTypes[t.type] : ['Transaction','receipt_long','neutral'];
+                const date = fulfillTransactionTime(t.date) === -Infinity ? 'Date unavailable' : new Date(t.date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+                const amount = money(t.amount);
+                const signed = amount === 'Not recorded' || !Number(t.amount) ? amount : (direction === 'credit' ? '+' : direction === 'debit' ? '−' : '') + amount;
+                return `<details class="fulfill-tx"><summary><span class="fulfill-tx-icon ${direction}"><span class="material-icons-round" aria-hidden="true">${icon}</span></span><span class="fulfill-tx-main"><strong>${escapeHtml(label)}</strong><small>${escapeHtml(date)}</small></span><strong class="fulfill-tx-amount ${direction}">${escapeHtml(signed)}</strong><span class="material-icons-round fulfill-tx-chevron" aria-hidden="true">expand_more</span></summary><div class="fulfill-tx-details"><dl>${field('Transaction ID',t.transactionId || t.key)}${field('Type',label)}${field('Description',t.description)}${amountField('Amount',t.amount)}${field('Date & time',date)}${field('Reference ID',t.referenceId)}${field('Status',t.status)}${amountField('Wallet balance after',t.balanceAfter)}${amountField('Code value',t.orderAmount)}${amountField('Cashback used',t.cashbackUsed)}${amountField('Cashback restored',t.cashbackRestored)}${amountField('Cashback balance after',t.cashbackBalanceAfter)}${field('Cashback source',t.source === 'manual' ? 'Admin issued' : t.source === 'automatic' ? 'Automatic' : null)}</dl></div></details>`;
+            }).join('');
+        }
+        async function loadFulfillTransactions(accNo, isCurrent) {
+            const list = document.getElementById('fulfillTransactions');
+            try {
+                const snap = await database.ref('transactions').orderByChild('accNo').equalTo(accNo).once('value');
+                if (!isCurrent()) return;
+                const records = [];
+                snap.forEach(child => { const t = child.val(); if(t && String(t.accNo) === String(accNo)) records.push({...t,key:child.key}); });
+                list.innerHTML = renderFulfillTransactions(records);
+            } catch(error) {
+                if (!isCurrent()) return;
+                list.replaceChildren();
+                const message = document.createElement('p'); message.className='fulfill-activity-note';
+                message.textContent = 'Unable to load transaction history. Check the connection or admin database permissions.';
+                const retry = document.createElement('button'); retry.type='button'; retry.className='btn btn-outlined btn-sm'; retry.textContent='Retry';
+                retry.onclick=()=>{ if(!isCurrent())return; list.replaceChildren(); list.textContent='Loading transactions…'; loadFulfillTransactions(accNo,isCurrent); };
+                list.append(message,retry);
+            }
+        }
+        async function showOrderDetails(orderId) {
+            if (!currentAdmin || !auth.currentUser) return;
+            const seq = ++fulfillRequestSequence, uid=auth.currentUser.uid;
+            const sessionCurrent=()=>seq===fulfillRequestSequence && currentAdmin && auth.currentUser?.uid===uid;
+            try {
+                const s = await database.ref('orders/' + orderId).once('value');
+                if (!sessionCurrent()) return;
                 const o = s.val();
                 if (!o) return showAnimatedToast('Order not found', 'error');
+                selectedOrderId = orderId;
                 document.getElementById('orderInfo').textContent = `Order: ${orderId} · ${formatINR(o.amount)}`;
                 document.getElementById('orderUserInfo').textContent = `User: ${o.accNo}${o.fullName ? ' · ' + o.fullName : ''}`;
                 document.getElementById('redeemCode').value = o.redeemCode || '';
+                document.getElementById('fulfillTransactions').innerHTML = '<p class="fulfill-activity-note">Loading transactions…</p>';
                 showModal('orderDetailsModal');
-            });
+                loadFulfillTransactions(o.accNo,()=>sessionCurrent() && selectedOrderId===orderId && document.getElementById('orderDetailsModal').classList.contains('show'));
+            } catch(error) {
+                if(sessionCurrent()) showAnimatedToast('Unable to load order. Check database access and retry.','error');
+            }
         }
 
         function completeOrder() { return finishCashbackOrder('complete'); }

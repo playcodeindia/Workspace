@@ -29,7 +29,7 @@
     
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
-<link rel="stylesheet" href="cashback.css?v=20261202-rtdb2">
+<link rel="stylesheet" href="cashback.css?v=20261202-rtdb3">
 </head>
 <body>
 
@@ -959,6 +959,10 @@
             <div class="modal-body">
                 <div class="form-group"><label class="form-label">Supply Code</label><input type="text" id="redeemCode" class="form-control" placeholder="Enter valid play code"></div>
                 <div class="bg-surface-variant"><p class="text-sm font-medium mb-2" id="orderInfo">Order: ...</p><p class="text-sm text-muted" id="orderUserInfo">User: ...</p></div>
+                <section class="fulfill-activity" aria-labelledby="fulfillActivityTitle">
+                    <div class="fulfill-activity-head"><div><h3 id="fulfillActivityTitle">Recent transactions</h3><p>Latest 6 · Tap a transaction to expand</p></div><span class="material-icons-round" aria-hidden="true">history</span></div>
+                    <div id="fulfillTransactions" class="fulfill-activity-list" aria-live="polite"><p class="fulfill-activity-note">Loading transactions…</p></div>
+                </section>
             </div>
             <div class="modal-footer"><button class="btn btn-outlined" onclick="cancelOrder()" style="color:var(--md-sys-color-error); border-color:var(--md-sys-color-error);">Refund</button><button class="btn btn-primary" onclick="completeOrder()">Complete</button></div>
         </div>
@@ -1065,7 +1069,7 @@
     
     <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminOrders" class="cb-list"></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="app.js?v=20261202-rtdb2"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb2"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
+<script src="app.js?v=20261202-rtdb3"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb2"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">
