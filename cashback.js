@@ -16,17 +16,14 @@ async function selectCashbackAdmin(u){if(!currentAdmin)return;const seq=++cbAdmi
 async function callCashbackAdmin(action,orderId,redeemCode){
  const uid=auth.currentUser?.uid,adminAcc=String(currentUser?.accNo||'');
  if(!currentAdmin||!uid||!adminAcc)throw new Error('Sign in as an administrator.');
- const ref=database.ref();let result=null,reason='Order could not be changed.';
  try{
-  await ref.once('value');
-  const tx=await ref.transaction(root=>{
-   result=null;
-   try{result=PlaycodeRTDB.mutate(root,{action,orderId,redeemCode,adminAcc,uid,date:new Date().toISOString()});return root;}
-   catch(e){reason=e.message;return undefined;}
-  },undefined,false);
-  if(!tx.committed)throw new Error(reason);
-  return result;
- }catch(e){if(String(e.code||e.message).toLowerCase().includes('permission'))throw new Error('Realtime Database denied this admin operation. Check existing admin-only database permissions.');throw e;}
+  return await PlaycodeRTDB.run(database.ref(),{action,orderId,redeemCode,adminAcc,uid,date:new Date().toISOString()},()=>currentAdmin&&auth.currentUser?.uid===uid&&String(currentUser?.accNo||'')===adminAcc);
+ }catch(e){
+  const code=String(e.code||'').toLowerCase(),message=String(e.message||'');
+  if((code+' '+message).toLowerCase().includes('permission'))throw new Error('Admin database permission denied. Check your existing Firebase rules.');
+  if(code.includes('disconnected')||code.includes('network'))throw new Error('Connection interrupted. Check order status before retrying.');
+  throw e;
+ }
 }
 async function issueManualCashback(id,amount,u){if(cbAdminBusy||!currentAdmin)return;cbAdminBusy=true;try{if(!await siteConfirm(`Credit ${cbMoney(amount)} to ${u.fullName} for this completed order?`,'Issue cashback'))return;const data=await callCashbackAdmin('manual',id);showAnimatedToast(`${cbMoney(data.amount)} cashback credited · ${data.transactionId}`,'success');loadAllUsers();loadAllOrders();if(cbAdminAccount===String(u.accNo))await selectCashbackAdmin(u);}catch(e){showAnimatedToast(e.message,'error');}finally{cbAdminBusy=false;}}
 async function finishCashbackOrder(action){if(cbAdminBusy||!currentAdmin)return;const id=selectedOrderId,code=cbEl('redeemCode').value.trim();if(action==='complete'&&!code)return showAnimatedToast('Enter a redeem code','error');cbAdminBusy=true;try{if(action==='refund'&&!await siteConfirm('Refund this pending order to the wallet?','Refund order'))return;const data=await callCashbackAdmin(action,id,action==='complete'?code:null);loadAllOrders();loadAllUsers();closeModal('orderDetailsModal');showAnimatedToast(action==='complete'?`Order completed · ${cbMoney(data.amount)} cashback credited`:'Order refunded','success');}catch(e){showAnimatedToast(e.message,'error');}finally{cbAdminBusy=false;}}

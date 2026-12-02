@@ -1,5 +1,5 @@
-const CACHE='playcodex-static-20261202-v5';
-const ASSETS=['./offline.html','./styles.css?v=20261202','./app-refresh.css?v=20261202-mobile1','./cashback.css?v=20261202-rtdb1','./app.js?v=20261202-rtdb1','./transaction-flow.js?v=20261202-rtdb1','./cashback-policy.js?v=20261202-rtdb1','./cashback.js?v=20261202-rtdb1','./cashback-rtdb.js?v=20261202-rtdb1','./icons/google-play.svg','./icons/icon-192.png','./icons/icon-512.png','./manifest.json'];
+const CACHE='playcodex-static-20261202-v6';
+const ASSETS=['./offline.html','./styles.css?v=20261202','./app-refresh.css?v=20261202-mobile1','./cashback.css?v=20261202-rtdb2','./app.js?v=20261202-rtdb2','./transaction-flow.js?v=20261202-rtdb2','./cashback-policy.js?v=20261202-rtdb2','./cashback.js?v=20261202-rtdb2','./cashback-rtdb.js?v=20261202-rtdb2','./icons/google-play.svg','./icons/icon-192.png','./icons/icon-512.png','./manifest.json'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key!==CACHE&&/^playcode/i.test(key))await caches.delete(key);await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;

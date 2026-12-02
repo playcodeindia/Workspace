@@ -29,5 +29,38 @@ function mutate(root,{action,orderId,redeemCode,adminAcc,uid,date}){
  root.transactions[id]={transactionId:id,accNo:o.accNo,type:'cashback',amount:p.amount,description:'PlaycodeX Cashback',date,balanceAfter:balance/100,cashbackBalanceAfter:u.cashbackBalance,referenceId:orderId,cashback:p,source:action==='complete'?'automatic':'manual'};
  return {amount:p.amount,transactionId:id};
 }
-return {mutate};
+// Keep the root listener attached while running the transaction. Firebase may
+// initially supply null even when remote data exists. Returning undefined would
+// abort immediately. Never substitute a previously read snapshot for null.
+async function run(ref,request,isAuthorized=()=>true){
+ let listener, timer, rejectRead, listenerError;
+ try{
+  const initial=await new Promise((resolve,reject)=>{
+   rejectRead=reject;
+   timer=setTimeout(()=>reject(new Error('Database connection timed out. Check your internet and try again.')),15000);
+   listener=snapshot=>resolve(snapshot);
+   ref.on('value',listener,error=>{listenerError=error;reject(error);});
+  });
+  clearTimeout(timer);
+  if(!initial.exists()||!initial.val()?.users)throw new Error('Database has no account records. Check your Firebase project.');
+  if(listenerError)throw listenerError;
+  let result=null,reason='Order could not be changed.';
+  const tx=await ref.transaction(root=>{
+   result=null;
+   if(!isAuthorized()){reason='Admin session changed. Sign in again.';return undefined;}
+   if(root==null){reason='Database data has not loaded.';return null;}
+   try{
+    const next=JSON.parse(JSON.stringify(root));
+    result=mutate(next,request);
+    return next;
+   }catch(e){reason=e.message;return undefined;}
+  },undefined,false);
+  if(!tx.committed||!result)throw new Error(reason);
+  return result;
+ }finally{
+  clearTimeout(timer);
+  if(listener)ref.off('value',listener);
+ }
+}
+return {mutate,run};
 });
