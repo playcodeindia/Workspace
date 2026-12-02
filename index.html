@@ -29,7 +29,7 @@
     <script src="https://www.google.com/recaptcha/api.js?render=6LdjKNAtAAAAADGMyiyq61CH79sj62xSUw18AKBw"></script>
     
     
-    <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202">
+    <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
 <link rel="stylesheet" href="cashback.css?v=20261202">
 </head>
 <body>
@@ -704,9 +704,32 @@
             <div class="modal-header"><h2 class="modal-title"><img class="cb-title-icon" src="icons/google-play.svg" alt=""> Google Play code <small class="step-caption">01 / Details</small></h2><button class="modal-close" onclick="closeModal('orderCodeModal')"><span class="material-icons-round">close</span></button></div>
             <div class="modal-body">
                 <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" id="orderAmount" class="form-control" placeholder="0" min="10" step="0.01" inputmode="decimal" oninput="updateOrderSummary()"></div>
-                
+
+                <div class="cashback-use-card" id="cashbackUseCard">
+                    <div class="cashback-use-header">
+                        <div>
+                            <div class="cashback-use-title">Cashback</div>
+                            <p class="cashback-use-subtitle">Use your earned rewards on this order.</p>
+                        </div>
+                        <div class="cashback-badge" id="availableCashbackBadge">₹0.00 available</div>
+                    </div>
+                    <div class="cashback-amount-row">
+                        <label class="form-label" for="orderCashbackAmount">Amount to use</label>
+                        <input type="number" id="orderCashbackAmount" class="form-control" placeholder="0" min="0" step="0.01" inputmode="decimal" oninput="handleCashbackAmountInput()">
+                        <p class="cashback-amount-hint" id="orderCashbackHint">Swipe below to confirm cashback use.</p>
+                    </div>
+                    <div class="swipe-cashback" id="cashbackSwipe" aria-disabled="true">
+                        <div class="swipe-fill"></div>
+                        <div class="swipe-label default"><span class="material-icons-round">keyboard_double_arrow_right</span><span>Swipe to use cashback</span></div>
+                        <div class="swipe-label success"><span class="material-icons-round">check_circle</span><span>Cashback applied</span></div>
+                        <button type="button" class="swipe-thumb" id="cashbackSwipeThumb" aria-label="Swipe to use cashback"><span class="material-icons-round">chevron_right</span></button>
+                    </div>
+                    <p class="cashback-use-footnote">Genz mode on ✨ — swipe right to lock in the cashback. Tap the active bar to remove it.</p>
+                </div>
+
                 <div class="bg-surface-variant">
                     <div class="flex justify-between text-sm mb-2"><span class="text-muted">Current Balance:</span><span class="font-semibold" id="currentBalanceDisplay">₹0</span></div>
+                    <div class="flex justify-between text-sm mb-2"><span class="text-muted">Payable after cashback:</span><span class="font-semibold" id="payableAfterCashbackDisplay">₹0</span></div>
                     <div class="flex justify-between text-sm"><span class="text-muted">Balance After:</span><span class="font-semibold" id="balanceAfterDisplay">₹0</span></div>
                 </div><div class="cb-preview"><strong>Estimated cashback after completion</strong><div id="orderCashbackPreview"></div></div>
             </div>
@@ -1043,7 +1066,7 @@
     
     <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminOrders" class="cb-list"></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="app.js?v=20261202"></script><script src="cashback-policy.js?v=20261202"></script><script src="cashback.js?v=20261202"></script><script src="transaction-flow.js?v=20261202"></script>
+<script src="app.js?v=20261202a"></script><script src="cashback-policy.js?v=20261202a"></script><script src="cashback.js?v=20261202a"></script><script src="transaction-flow.js?v=20261202a"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">
