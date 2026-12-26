@@ -1,0 +1,11 @@
+.env
+node_modules/
+gateway/node_modules/
+gateway-data/
+*service-account*.json
+.env.*
+!.env.example
+*.bak
+*.backup
+*serviceAccount*.json
+*firebase-admin*.json

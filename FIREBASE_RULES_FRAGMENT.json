@@ -1,0 +1,15 @@
+{
+  "famappGithubGateway": {
+    "orders": {
+      ".indexOn": [
+        "payerUpi"
+      ],
+      "$orderId": {
+        ".validate": "newData.hasChildren(['id','firebaseUid','accNo','amount','payerUpi','createdAt','createdAtMs','status']) && $orderId.matches(/^PCX[A-F0-9]{18}$/) && newData.child('id').val() === $orderId && newData.child('amount').isNumber() && newData.child('amount').val() >= 10 && newData.child('amount').val() <= 2000 && newData.child('firebaseUid').isString() && newData.child('accNo').isString() && newData.child('payerUpi').isString() && ((!data.exists() && auth != null && newData.child('firebaseUid').val() === auth.uid && root.child('users').child(newData.child('accNo').val()).child('googleUid').val() === auth.uid && newData.child('status').val() === 'PENDING' && newData.child('createdAtMs').isNumber() && newData.child('createdAtMs').val() >= now - 60000 && newData.child('createdAtMs').val() <= now + 60000) || (data.exists() && auth != null && data.child('firebaseUid').val() === auth.uid && data.child('status').val() === 'PENDING' && newData.child('firebaseUid').val() === data.child('firebaseUid').val() && newData.child('accNo').val() === data.child('accNo').val() && newData.child('amount').val() === data.child('amount').val() && newData.child('payerUpi').val() === data.child('payerUpi').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('createdAtMs').val() === data.child('createdAtMs').val() && newData.child('status').val() === data.child('status').val() && newData.child('utr').val() === data.child('utr').val() && newData.child('famappTransactionId').val() === data.child('famappTransactionId').val() && newData.child('creditedAt').val() === data.child('creditedAt').val() && newData.child('supportUtr').isString() && newData.child('supportUtr').val().matches(/^\\d{12}$/) && newData.child('supportSubmittedAt').isNumber() && newData.child('supportSubmittedAt').val() >= now - 60000 && newData.child('supportSubmittedAt').val() <= now + 60000))"
+      }
+    },
+    "usedReceipts": {
+      ".validate": "false"
+    }
+  }
+}
