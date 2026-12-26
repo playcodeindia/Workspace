@@ -29,7 +29,7 @@
     
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
-<link rel="stylesheet" href="cashback.css?v=20261202-rtdb8"><link rel="stylesheet" href="gateway-checkout.css?v=4">
+<link rel="stylesheet" href="cashback.css?v=20261202-rtdb8">
 </head>
 <body>
 
@@ -632,7 +632,7 @@
                     </div>
                     <div class="payment-method-btn" onclick="openSpecificUPIApp('other')" style="flex-direction: row; justify-content: flex-start; padding: 18px; width: 100%;">
                         <span class="material-icons-round" style="margin-right: 14px; color:var(--md-sys-color-on-surface-variant)">apps</span>
-                        <span>Pay by Any UPI App</span>
+                        <span>Other UPI Apps</span>
                     </div>
                 </div>
             </div>
@@ -644,46 +644,19 @@
             <div class="modal-header"><h2 class="modal-title">UPI Payment</h2><button class="modal-close" onclick="closeModal('upiPaymentModal'); clearInterval(upiTimerInterval);"><span class="material-icons-round">close</span></button></div>
             
             <div class="modal-body text-center" id="upiQrSection">
-                <div class="timer-badge">Expires in <span id="upiTimerDisplay">20:00</span></div>
+                <div class="timer-badge">Expires in <span id="upiTimerDisplay">60s</span></div>
                 <p class="text-muted mb-4">Scan QR code using any UPI App to pay <strong style="color:#6DD58C; font-size:17px;" id="upiAmountText">₹0</strong></p>
-                <div class="qr-container pcx-qr-container" id="pcxQrContainer" hidden>
-                    <img id="upiQrImage" src="" alt="Scannable UPI payment QR code">
+                <div class="qr-container">
+                    <img id="upiQrImage" src="" alt="UPI QR Code">
                 </div>
-                <div id="pcxQrLoading" class="pcx-loading" hidden>Preparing checkout…</div>
-                <div id="pcxGatewaySetup" class="pcx-setup" hidden>
-                    <div class="pcx-setup-eyebrow"><span class="material-icons-round">shield</span> PLAYCODEX SECURE CHECKOUT</div>
-                    <div class="pcx-setup-price" id="pcxSetupAmount">₹0.00</div>
-                    <p class="pcx-setup-help">Exact amount • No extra paise • Powered by FamApp email matching</p>
-                    <label class="pcx-upi-label" for="pcxPayerUpi">UPI ID you will pay from</label>
-                    <input class="pcx-upi-input" id="pcxPayerUpi" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example@upi" maxlength="201" inputmode="email">
-                    <p class="pcx-setup-hint">Enter the actual payer UPI ID. It must match the incoming FamApp receipt for automatic matching.</p>
-                    <button type="button" class="pcx-create-btn" id="pcxCreatePayment" onclick="PlaycodeGateway.create()">Generate payment QR <span class="material-icons-round">arrow_forward</span></button>
-                </div>
-                <div class="pcx-progress" aria-label="Payment progress">
-                    <div class="pcx-stage" data-state="active"><span>1</span><small>Pay</small></div><i></i>
-                    <div class="pcx-stage" data-state="idle"><span>2</span><small>Email check</small></div><i></i>
-                    <div class="pcx-stage" data-state="idle"><span>3</span><small>Wallet credit</small></div>
-                </div>
-                <div id="pcxQrDetails" hidden>
-                    <div class="pcx-gateway-heading"><span class="material-icons-round">verified_user</span><span>UPI Payment Checkout</span></div>
-                    <img class="pcx-fam-badge" src="assets/checkout-brand.png" alt="Powered by FamApp · Unofficial integration" loading="lazy">
-                    <p class="pcx-merchant">Pay to <strong id="pcxMerchantName">Merchant</strong></p>
-                    <div class="pcx-payline"><strong id="pcxCheckoutAmount">₹0.00</strong><small>Exactly what you entered · no extra paise</small></div>
-                    <div class="pcx-upi-copy"><span id="pcxReceiverUPI"></span><button type="button" onclick="PlaycodeGateway.copyUpi()" aria-label="Copy UPI ID"><span class="material-icons-round">content_copy</span></button></div>
-                    <p class="pcx-order">Order <span id="pcxOrderRef"></span></p>
-                    <a id="pcxPaymentLink" class="pcx-upi-open" href="#">Open any UPI App <span class="material-icons-round">open_in_new</span></a>
-                    <button class="pcx-paid-btn" type="button" onclick="PlaycodeGateway.paid()"><span class="material-icons-round">task_alt</span> I have paid — Check status</button>
-                    <p id="pcxAwaitingMail" class="pcx-awaiting" hidden><span class="pcx-pulse"></span> Payment confirmation in progress · check again automatically</p>
-                    <button class="pcx-claim-reveal" type="button" onclick="PlaycodeGateway.showClaim()">Having trouble? Save UTR for support</button>
-                    <p class="pcx-gateway-status" id="pcxGatewayStatus" role="status" aria-live="polite">Preparing checkout…</p>
-                    <p class="pcx-disclaimer">Unofficial email-based matching (not affiliated with FamApp). Verification may take 5–15 minutes or longer. Never pay twice while pending.</p>
-                </div>
+                <p class="text-sm font-medium mt-4">UPI ID: 9301876096@fam</p>
+                <p class="text-xs text-muted mt-2">Please wait here after scanning. Do not close this window.</p>
             </div>
 
             <div class="modal-body text-left" id="upiFormSection" style="display: none;">
-                <p class="text-muted mb-4">Already paid? Save your transaction reference for support. Payment detection continues automatically.</p>
+                <p class="text-muted mb-4">Time expired. Please enter your payment details manually to verify.</p>
                 <div class="form-group">
-                    <label class="form-label">Your UPI ID (optional)</label>
+                    <label class="form-label">Your UPI ID</label>
                     <input type="text" id="userUpiId" class="form-control" placeholder="e.g., username@okicici">
                 </div>
                 <div class="form-group">
@@ -699,31 +672,10 @@
             </div>
             
             <div class="modal-footer" id="upiFooterSection" style="display: none;">
-                <button class="btn btn-primary btn-block" id="pcxClaimButton" onclick="submitUPIPayment()">Save UTR for Support</button>
+                <button class="btn btn-primary btn-block" onclick="submitUPIPayment()">Verify & Add Balance</button>
             </div>
         </div>
     </div>
-
-    <!-- Isolated success splash: shown ONLY after server reports wallet credit committed. -->
-    <section id="pcxSuccessSplash" class="pcx-success-screen" hidden role="dialog" aria-modal="true" aria-labelledby="pcxSuccessHeading">
-      <div class="pcx-success-card">
-        <div class="pcx-success-aura" aria-hidden="true"></div>
-        <button id="pcxSuccessClose" class="pcx-success-close" type="button" aria-label="Close payment confirmation" onclick="PlaycodeGateway.closeSuccess()"><span class="material-icons-round">close</span></button>
-        <div class="pcx-success-check" aria-hidden="true">
-          <svg viewBox="0 0 100 100" fill="none"><circle class="pcx-ring" cx="50" cy="50" r="39" stroke="currentColor" stroke-width="5"/><path class="pcx-tick" d="M28 51 L44 66 L73 35" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <p class="pcx-success-eyebrow">PLAYCODEX • WALLET</p>
-        <h2 id="pcxSuccessHeading">Payment Successful</h2>
-        <p class="pcx-success-caption">Payment email matched and wallet balance updated.</p>
-        <strong id="pcxSuccessAmount" class="pcx-success-amount">₹0.00</strong>
-        <div class="pcx-success-receipt">
-          <div><span>FamApp Transaction ID</span><strong id="pcxSuccessFamId">—</strong></div>
-          <div><span>UTR</span><strong id="pcxSuccessUtr">—</strong></div>
-        </div>
-        <p class="pcx-success-note">Powered by FamApp email receipts · Unofficial integration</p>
-        <button type="button" class="pcx-success-done" onclick="PlaycodeGateway.closeSuccess()">Done <span class="material-icons-round">arrow_forward</span></button>
-      </div>
-    </section>
 
     <div id="agentPaymentModal" class="modal">
         <div class="modal-content">
@@ -1117,7 +1069,7 @@
     
     <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminActivity" hidden><section class="fulfill-activity" aria-label="Recent account transactions"><div class="fulfill-activity-head"><div><h3>Recent transactions</h3><p id="cbAdminTransactionsCount">Latest 6 · Tap to expand</p></div><span class="material-icons-round" aria-hidden="true">history</span></div><div id="cbAdminTransactions" class="fulfill-activity-list" aria-live="polite"></div></section><section class="fulfill-activity" aria-label="Recent orders for cashback"><div class="fulfill-activity-head"><div><h3>Recent code orders</h3><p id="cbAdminOrderCount">Latest 6 · Expand to review or issue cashback</p></div><span class="material-icons-round" aria-hidden="true">redeem</span></div><div id="cbAdminOrders" class="cb-list" aria-live="polite"></div></section></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="gateway-config.js?v=1"></script><script src="app.js?v=20261202-rtdb8"></script><script src="gateway-checkout.js?v=4"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
+<script src="app.js?v=20261202-rtdb8"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">

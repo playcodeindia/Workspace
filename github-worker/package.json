@@ -1,1 +1,0 @@
-{"type":"module","private":true,"scripts":{"check":"node worker.js","test":"node --test"},"dependencies":{"firebase-admin":"^13.0.0","imapflow":"^1.0.0","mailparser":"^3.7.0"}}
