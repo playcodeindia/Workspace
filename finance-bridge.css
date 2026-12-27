@@ -1,0 +1,12 @@
+/* Only additions; original Workspace visual system remains untouched. */
+.finance-bridge-box{padding:16px;border:1px solid var(--md-sys-color-outline-variant,#334155);border-radius:16px;background:var(--md-sys-color-surface-container-low,#171e2e);margin:14px 0}
+.finance-bridge-muted{font-size:12px;line-height:1.65;opacity:.75;margin:7px 0;overflow-wrap:anywhere}
+.finance-bridge-line{padding:16px;border:1px solid var(--md-sys-color-outline-variant,#354057);border-radius:14px;margin:10px 0;display:grid;gap:7px;overflow-wrap:anywhere}
+.finance-bridge-state{font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:99px;padding:5px 9px;background:rgba(96,165,250,.12)}
+.finance-bridge-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.finance-bridge-tools{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.finance-bridge-modal{width:min(620px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+.finance-bridge-modal .form-group{margin:14px 0}
+.finance-bridge-modal input{min-width:0;width:100%}
+.finance-bridge-hint{margin:12px 0;padding:12px;border-radius:12px;background:rgba(251,188,5,.07);border:1px solid rgba(251,188,5,.25);font-size:12px;line-height:1.55}
+@media(max-width:560px){.finance-bridge-tools{flex-direction:column}.finance-bridge-tools .btn{width:100%}.finance-bridge-actions .btn{flex:1;white-space:normal}.finance-bridge-modal{max-height:calc(100dvh - 18px)}}

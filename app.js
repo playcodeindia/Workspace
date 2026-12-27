@@ -1227,15 +1227,21 @@
                 }
                 filteredTransactions.forEach(transaction => {
                     const date = new Date(transaction.date).toLocaleString();
-                    let typeLabel = transaction.type === 'cashback' ? 'Cashback' : transaction.type === 'refund' ? 'Refund' : transaction.type === 'deposit' ? 'Deposit' : transaction.type === 'withdrawal' ? 'Withdrawal' : transaction.type === 'transfer_in' ? 'Received' : transaction.type === 'transfer_out' ? 'Sent' : 'Order';
-                    const isNegative = transaction.type === 'withdrawal' || transaction.type === 'transfer_out' || transaction.type === 'order';
+                    let typeLabel = transaction.type === 'cashback' ? 'Cashback' : transaction.type === 'loan_credit' ? 'Loan credited' : transaction.type === 'upi_payout' ? 'UPI payout' : transaction.type === 'upi_refund' ? 'UPI refund' : transaction.type === 'refund' ? 'Refund' : transaction.type === 'deposit' ? 'Deposit' : transaction.type === 'withdrawal' ? 'Withdrawal' : transaction.type === 'transfer_in' ? 'Received' : transaction.type === 'transfer_out' ? 'Sent' : 'Order';
+                    const isNegative = transaction.type === 'withdrawal' || transaction.type === 'upi_payout' || transaction.type === 'transfer_out' || transaction.type === 'order';
                     const amountDisplay = `${isNegative ? '-' : '+'}${formatINR(transaction.amount)}`;
+                    const financeDetails = transaction.type === 'loan_credit'
+                        ? `<div class="finance-bridge-muted"><strong>Loan ${escapeHtml(transaction.loanId || '')}</strong> · ${escapeHtml(transaction.loanType || 'Personal')} · Tenure ${Number(transaction.tenure||0)} months · Est. EMI ${formatINR(transaction.emi)} · Interest ${Number(transaction.interestRate||0)}% p.a. · Processing fee ${formatINR(transaction.processingFee)}</div>`
+                        : transaction.type === 'upi_payout'
+                        ? `<div class="finance-bridge-muted">UPI ID: ${escapeHtml(transaction.upiId||'')} · Status: ${escapeHtml(transaction.status||'Pending')} · Funds reserved until settlement or refund</div>`
+                        : transaction.type === 'upi_refund'
+                        ? `<div class="finance-bridge-muted">Failed UPI payout refunded · ${escapeHtml(transaction.payoutId||'')}</div>` : '';
                     const transactionItem = document.createElement('div');
                     transactionItem.className = 'transaction-item';
                     transactionItem.innerHTML = `
                         <div class="transaction-header"><div class="transaction-type"><span class="material-icons-round" style="font-size: 20px;">${transaction.type === 'cashback' ? 'redeem' : transaction.type === 'refund' ? 'undo' : transaction.type === 'deposit' ? 'add_circle' : transaction.type === 'withdrawal' ? 'remove_circle' : transaction.type === 'transfer_in' ? 'call_received' : transaction.type === 'transfer_out' ? 'call_made' : 'shopping_cart'}</span><span>${typeLabel}</span></div><div class="transaction-amount ${isNegative ? 'text-error' : 'text-success'}">${amountDisplay}</div></div>
                         <p style="font-size: 13px; margin-bottom: 6px; color: var(--md-sys-color-on-surface);">${escapeHtml(transaction.description || 'Transaction')}</p>
-                        <div class="transaction-details"><div class="transaction-meta"><span>${date}</span>${transaction.transactionId ? `<span>ID: ${escapeHtml(transaction.transactionId)}</span>` : ''}${transaction.balanceAfter !== undefined ? `<span>Balance: ${formatINR(transaction.balanceAfter)}</span>` : ''}</div>${transaction.referenceId ? `<span class="text-muted text-xs">Ref: ${escapeHtml(transaction.referenceId)}</span>` : ''}</div>
+                        <div class="transaction-details"><div class="transaction-meta"><span>${date}</span>${transaction.transactionId ? `<span>ID: ${escapeHtml(transaction.transactionId)}</span>` : ''}${transaction.balanceAfter !== undefined ? `<span>Balance: ${formatINR(transaction.balanceAfter)}</span>` : ''}</div>${transaction.referenceId ? `<span class="text-muted text-xs">Ref: ${escapeHtml(transaction.referenceId)}</span>` : ''}</div>${financeDetails}
                     `;
                     transactionsList.appendChild(transactionItem);
                 });

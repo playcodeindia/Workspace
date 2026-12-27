@@ -22,14 +22,16 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
     
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
     <script src="https://www.google.com/recaptcha/api.js?render=6LdjKNAtAAAAADGMyiyq61CH79sj62xSUw18AKBw"></script>
     
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
 <link rel="stylesheet" href="cashback.css?v=20261202-rtdb8">
+<link rel="stylesheet" href="finance-bridge.css?v=20261227">
 </head>
 <body>
 
@@ -444,6 +446,12 @@
                             <span class="material-icons-round service-arrow">arrow_forward_ios</span>
                         </button>
 
+                        <button class="service-card transfer" onclick="financeOpenUpiWithdrawal()">
+                            <div class="service-icon"><span class="material-icons-round">account_balance_wallet</span></div>
+                            <div class="service-body"><div class="service-name">Send money to my UPI ID</div>
+                            <div class="service-desc">Request a payout from your wallet · 24-hour processing target</div></div>
+                            <span class="material-icons-round service-arrow">arrow_forward_ios</span>
+                        </button>
                         <button class="service-card cb-service" onclick="showCashbackHistory()"><div class="service-icon"><span class="material-icons-round">redeem</span></div><div class="service-body"><div class="service-name">PlaycodeX Cashback</div><div class="service-desc">Track every reward and its breakdown.</div></div><span class="material-icons-round service-arrow">arrow_forward_ios</span></button>
                         <button class="service-card history" onclick="showTransactionHistory()">
                             <div class="service-icon"><span class="material-icons-round">bar_chart</span></div>
@@ -845,6 +853,10 @@
             </div>
 
             <!-- ===== Stats ===== -->
+            <div class="finance-bridge-tools" aria-label="Finance payment tools">
+                 <button class="btn btn-primary" onclick="financeOpenAdminUpi()"><span class="material-icons-round">payments</span> UPI Payment Requests</button>
+                 <button class="btn btn-secondary" onclick="financeOpenAdminLoanCheck()"><span class="material-icons-round">fact_check</span> Loan Payment Not Received</button>
+            </div>
             <div class="admin-stats-grid">
                 <div class="admin-stat-card" style="--stat-tint:#4285F4;">
                     <div class="admin-stat-icon" style="--stat-a:#4285F4; --stat-b:#4DD0E1;"><span class="material-icons-round">group</span></div>
@@ -1069,7 +1081,37 @@
     
     <div id="cashbackAdminModal" class="modal" role="dialog" aria-modal="true"><div class="modal-content cb-admin-modal"><div class="modal-header"><h2 class="modal-title">Issue Cashback</h2><button class="modal-close" onclick="closeModal('cashbackAdminModal')" aria-label="Close"><span class="material-icons-round">close</span></button></div><div class="modal-body"><label class="form-label" for="cbAdminSearch">Account number or name</label><input class="form-control" id="cbAdminSearch" placeholder="Find customer" oninput="searchCashbackAdmin()"><div id="cbAdminUsers" class="cb-users"></div><div id="cbAdminActivity" hidden><section class="fulfill-activity" aria-label="Recent account transactions"><div class="fulfill-activity-head"><div><h3>Recent transactions</h3><p id="cbAdminTransactionsCount">Latest 6 · Tap to expand</p></div><span class="material-icons-round" aria-hidden="true">history</span></div><div id="cbAdminTransactions" class="fulfill-activity-list" aria-live="polite"></div></section><section class="fulfill-activity" aria-label="Recent orders for cashback"><div class="fulfill-activity-head"><div><h3>Recent code orders</h3><p id="cbAdminOrderCount">Latest 6 · Expand to review or issue cashback</p></div><span class="material-icons-round" aria-hidden="true">redeem</span></div><div id="cbAdminOrders" class="cb-list" aria-live="polite"></div></section></div></div></div></div>
 <div id="siteConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="siteConfirmTitle"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="siteConfirmTitle">Please confirm</h2></div><div class="modal-body"><p id="siteConfirmText"></p></div><div class="modal-footer"><button class="btn btn-outlined" onclick="settleSiteConfirm(false)">Cancel</button><button class="btn btn-primary" onclick="settleSiteConfirm(true)">Confirm</button></div></div></div>
-<script src="app.js?v=20261202-rtdb8"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
+<!-- Finance bridge modals: existing Workspace screens remain unchanged -->
+<div id="financeUpiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="financeUpiTitle">
+  <div class="modal-content finance-bridge-modal"><div class="modal-header"><h2 id="financeUpiTitle" class="modal-title">Send money to my UPI ID</h2><button class="modal-close" onclick="closeModal('financeUpiModal')">×</button></div>
+    <div class="modal-body">
+      <p class="finance-bridge-muted">Your requested amount is deducted/reserved from your PlaycodeX balance after successful submission. External UPI payment is not automatic; an admin must process it.</p>
+      <div class="form-group"><label class="form-label" for="financeUpiId">Your UPI ID</label><input id="financeUpiId" class="form-control" placeholder="yourname@bank" autocomplete="off" spellcheck="false" maxlength="100"></div>
+      <div class="form-group"><label class="form-label" for="financeUpiAmount">Amount (₹)</label><input id="financeUpiAmount" class="form-control" type="number" min="1" max="100000" step="0.01" inputmode="decimal" placeholder="500.00"></div>
+      <p class="finance-bridge-hint">Processing target: 24 hours after request. Not a guaranteed settlement date. Do not share your PlaycodeX PIN or any OTP to receive this payment.</p>
+      <p id="financeUpiStatus" class="finance-bridge-muted" aria-live="polite"></p>
+    </div><div class="modal-footer"><button class="btn btn-outlined" onclick="closeModal('financeUpiModal')">Cancel</button><button id="financeUpiSubmit" class="btn btn-primary" onclick="financeSubmitUpiWithdrawal()">Request UPI payout</button></div>
+  </div>
+</div>
+<div id="financeUpiAdminModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="financeUpiAdminTitle">
+  <div class="modal-content finance-bridge-modal"><div class="modal-header"><h2 id="financeUpiAdminTitle" class="modal-title">UPI Payment Requests</h2><button class="modal-close" onclick="closeModal('financeUpiAdminModal')">×</button></div>
+    <div class="modal-body"><p class="finance-bridge-muted">Pending requests debit the wallet immediately. Pay through your actual bank/payout provider first. Only then enter a verified UTR and mark Paid. Failed requests refund the wallet.</p>
+    <button class="btn btn-outlined btn-sm" onclick="financeRefreshAdminUpi()">Refresh requests</button>
+    <div id="financeAdminUpiList" aria-live="polite"></div></div>
+  </div>
+</div>
+<div id="financeLoanCheckModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="financeLoanCheckTitle">
+  <div class="modal-content finance-bridge-modal"><div class="modal-header"><h2 id="financeLoanCheckTitle" class="modal-title">Loan Payment Not Received</h2><button class="modal-close" onclick="closeModal('financeLoanCheckModal')">×</button></div>
+    <div class="modal-body"><p class="finance-bridge-muted">Checks verified PlaycodeX wallet credit records. Older external/manual transfers cannot be detected automatically.</p>
+      <div class="form-group"><label class="form-label" for="financeLoanSearchInput">Loan number</label><input id="financeLoanSearchInput" class="form-control" placeholder="LN1234567890" spellcheck="false"></div>
+      <button class="btn btn-primary" onclick="financeCheckMissingLoan()">Check loan transaction</button>
+      <div id="financeLoanCheckResult" aria-live="polite"></div>
+      <div class="finance-bridge-box"><strong>Older approved loans</strong><p class="finance-bridge-muted">Review old loans individually; never bulk-credit without checking historical payments.</p>
+      <button class="btn btn-outlined btn-sm" onclick="financeShowOldLoans()">Review old loans</button><div id="financeLegacyLoanList"></div></div>
+    </div>
+  </div>
+</div>
+<script src="app.js?v=20261202-rtdb8"></script><script src="finance-wallet-workspace.js?v=20261227"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">
