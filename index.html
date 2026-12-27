@@ -31,7 +31,7 @@
     
     <link rel="stylesheet" href="styles.css?v=20261202"><link rel="stylesheet" href="app-refresh.css?v=20261202-mobile1">
 <link rel="stylesheet" href="cashback.css?v=20261202-rtdb8">
-<link rel="stylesheet" href="finance-bridge.css?v=20261227">
+<link rel="stylesheet" href="finance-bridge.css?v=20261227-v48">
 </head>
 <body>
 
@@ -1101,17 +1101,23 @@
   </div>
 </div>
 <div id="financeLoanCheckModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="financeLoanCheckTitle">
-  <div class="modal-content finance-bridge-modal"><div class="modal-header"><h2 id="financeLoanCheckTitle" class="modal-title">Loan Payment Not Received</h2><button class="modal-close" onclick="closeModal('financeLoanCheckModal')">×</button></div>
-    <div class="modal-body"><p class="finance-bridge-muted">Checks verified PlaycodeX wallet credit records. Older external/manual transfers cannot be detected automatically.</p>
-      <div class="form-group"><label class="form-label" for="financeLoanSearchInput">Loan number</label><input id="financeLoanSearchInput" class="form-control" placeholder="LN1234567890" spellcheck="false"></div>
-      <button class="btn btn-primary" onclick="financeCheckMissingLoan()">Check loan transaction</button>
-      <div id="financeLoanCheckResult" aria-live="polite"></div>
-      <div class="finance-bridge-box"><strong>Older approved loans</strong><p class="finance-bridge-muted">Review old loans individually; never bulk-credit without checking historical payments.</p>
-      <button class="btn btn-outlined btn-sm" onclick="financeShowOldLoans()">Review old loans</button><div id="financeLegacyLoanList"></div></div>
-    </div>
+ <div class="modal-content finance-bridge-modal finance-loan-modal">
+  <div class="finance-loan-modal-hero">
+   <div class="finance-loan-modal-brand"><span class="finance-loan-modal-icon" aria-hidden="true">◆</span><span class="finance-loan-modal-eyebrow">PLAYCODEX FINANCE · ADMIN TOOL</span></div>
+   <button class="finance-loan-close" onclick="closeModal('financeLoanCheckModal')" aria-label="Close">×</button>
+   <h2 id="financeLoanCheckTitle">Loan payment status</h2>
+   <p>Find the customer’s wallet-credit status using a loan number. Review principal, tenure, EMI and transaction reference in one place.</p>
   </div>
+  <div class="finance-loan-modal-content">
+   <label class="finance-loan-input-label" for="financeLoanSearchInput">LOAN NUMBER</label>
+   <div class="finance-loan-input-wrap"><span class="finance-input-symbol" aria-hidden="true">№</span><input id="financeLoanSearchInput" type="text" placeholder="e.g. LN1234567890" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')financeCheckMissingLoan()"></div>
+   <button id="financeLoanCheckBtn" class="finance-loan-check-btn" onclick="financeCheckMissingLoan()"><span aria-hidden="true">⌕</span> Check payment status <span aria-hidden="true">→</span></button>
+   <div id="financeLoanCheckResult" aria-live="polite"></div>
+  </div>
+  <div class="finance-loan-modal-footer"><span aria-hidden="true">✓</span> Matched wallet records are verified. Historical external payments require separate confirmation.</div>
+ </div>
 </div>
-<script src="app.js?v=20261202-rtdb8"></script><script src="finance-wallet-workspace.js?v=20261227"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
+<script src="app.js?v=20261202-rtdb8"></script><script src="finance-wallet-workspace.js?v=20261227-v48"></script><script src="cashback-policy.js?v=20261202-rtdb2"></script><script src="cashback-rtdb.js?v=20261202-rtdb2"></script><script src="cashback.js?v=20261202-rtdb8"></script><script src="transaction-flow.js?v=20261202-rtdb2"></script>
 
 <div id="transactionFlowModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
  <div class="modal-content payment-sheet">

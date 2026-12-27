@@ -140,6 +140,14 @@ async function creditLoan(id, req, historical=false) {
  });
  return {loanId:id, status:'credited', amount:trans.amount,alreadyCredited:move.alreadyApplied,balanceAfter:move.balanceAfter,transactionId:trans.transactionId};
 }
+// Non-financial connectivity diagnostic; never modifies a customer balance.
+exports.financeHealthCheck = onCall(OPT, async req=>{
+ const uid=await requireUser(req);
+ const [adminSnap, loanSnap]=await Promise.all([
+  db.ref(`${ADMIN_PATH}/${uid}`).get(),db.ref('loans').limitToFirst(1).get()
+ ]);
+ return {deployed:true,region:'asia-south1',adminAuthorized:adminSnap.val()===true,loansReadable:true};
+});
 exports.financeApproveAndCredit = onCall(OPT, async req=>creditLoan(loanKey(req.data?.loanId),req,false));
 exports.financeReconcileOldLoan = onCall(OPT, async req=>{
  if(req.data?.confirmLegacyCredit!==true)err('invalid-argument','Explicit legacy-loan confirmation required.');

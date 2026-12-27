@@ -88,29 +88,76 @@ async function financeFailPayout(requestId){
   financeBridgeNotify('Payout failed; wallet refund recorded.','success');await financeRefreshAdminUpi();
  }catch(e){financeBridgeNotify(e.message||'Unable to refund payout.','error');}
 }
+function financeBridgeFriendlyError(error){
+ const code=String(error?.code||'').toLowerCase();
+ const msg=String(error?.message||'');
+ if(code.includes('permission-denied'))return 'This Firebase login is not registered as an authorized finance admin. Add the admin Firebase Auth UID to adminAuthUids in the Firebase Console.';
+ if(code.includes('unauthenticated'))return 'Firebase authentication expired. Please sign in again.';
+ if(code.includes('not-found'))return 'Finance Cloud Functions are not deployed in asia-south1, or the requested loan does not exist.';
+ if(code.includes('internal'))return 'Finance backend returned an internal error. Check Firebase Functions logs and confirm Cloud Functions are deployed. The website cannot safely bypass the backend for wallet credits.';
+ if(code.includes('unavailable')||code.includes('deadline-exceeded'))return 'Finance backend is temporarily unreachable. Check Firebase Functions deployment and network access.';
+ return msg||'The finance operation could not be completed.';
+}
 function financeOpenAdminLoanCheck(){
  if(!currentAdmin||!auth.currentUser)return financeBridgeNotify('Admin authentication required.','error');
  document.getElementById('financeLoanSearchInput').value='';
  document.getElementById('financeLoanCheckResult').innerHTML='';
  showModal('financeLoanCheckModal');
+ setTimeout(()=>document.getElementById('financeLoanSearchInput')?.focus(),110);
+}
+async function financeLocalReadOnlyLoanCheck(loanId){
+ // Only a read-only diagnostic fallback. Never creates a credit or changes statuses.
+ const root=firebase.database();
+ const [loanSnap,txSnap]=await Promise.all([
+  root.ref('loans/'+loanId).once('value'),root.ref('transactions/TXLOAN_'+loanId).once('value')
+ ]);
+ if(!loanSnap.exists())throw new Error('Loan number not found in the PlaycodeX database.');
+ const l=loanSnap.val()||{};
+ const acc=String(l.accNo||'');
+ if(!/^\d{10}$/.test(acc))throw new Error('Loan record does not contain a valid customer account number.');
+ const markerSnap=await root.ref('users/'+acc+'/financeWalletOps/loan_'+loanId).once('value');
+ const marker=markerSnap.val();const tx=txSnap.val();
+ const recorded=Boolean(marker&&tx);
+ return {loanId,account:acc,status:l.status||'Unknown',amount:Number(l.amount||0),tenure:Number(l.tenure||0),emi:Number(l.emi||0),interestRate:Number(l.interestRate||0),processingFee:Number(l.processingFee||0),recorded,
+ transactionId:tx?.transactionId||null,partial:!!marker!==!!tx,
+ eligibleToCredit:!marker&&['Approved','Completed','Settled'].includes(l.status),
+ creditStatus:recorded?'Wallet credit recorded':marker?'Wallet debit/credit marker exists; ledger reconciliation needed':tx?'Transaction history exists; wallet marker missing':'No wallet-credit record located in this ledger', source:'read-only'};
+}
+function financeRenderLoanStatus(r){
+ const loanId=financeBridgeEsc(r.loanId),account=financeBridgeEsc(r.account),state=financeBridgeEsc(r.status);
+ const status=r.recorded?'received':r.partial?'review':'missing';
+ const headline=r.recorded?'Wallet credit recorded':r.partial?'Records need reconciliation':'Wallet credit not found';
+ const details=r.recorded?'A matching wallet operation and transaction record were found.':r.partial?'Only part of the wallet-credit evidence exists. Do not credit again until records are reconciled.':'No matching wallet-credit record was found. Older manual or external transfers are not visible here; this is not proof they never occurred.';
+ return `<section class="finance-credit-result" aria-label="Loan payment check result">
+  <div class="finance-credit-status finance-credit-${status}"><span class="finance-credit-symbol" aria-hidden="true">${r.recorded?'✓':r.partial?'!':'i'}</span><div><strong>${headline}</strong><small>${financeBridgeEsc(details)}</small></div></div>
+  <div class="finance-credit-top"><div><div class="finance-credit-eyebrow">LOAN REFERENCE</div><h3>${loanId}</h3><span class="finance-credit-sub">Account ${account}</span></div><span class="finance-credit-tag">${state}</span></div>
+  <div class="finance-credit-grid"><div><span>Principal</span><b>${financeFmt(r.amount)}</b></div><div><span>Monthly EMI</span><b>${financeFmt(r.emi)}</b></div><div><span>Tenure</span><b>${Number(r.tenure)||0} months</b></div><div><span>Interest</span><b>${Number(r.interestRate)||0}%</b></div></div>
+  <div class="finance-credit-foot"><span>Processing fee</span><b>${financeFmt(r.processingFee)}</b></div>
+  ${r.transactionId?`<div class="finance-credit-reference"><span>Wallet transaction ID</span><b>${financeBridgeEsc(r.transactionId)}</b></div>`:''}
+  ${r.eligibleToCredit?`<button class="btn btn-primary finance-credit-action" onclick="financeReconcileLoan('${loanId}')">Manually reconcile missing credit</button><p class="finance-credit-caution">This can change real customer wallet funds. Confirm against the old payment history first.</p>`:''}
+  ${r.source==='read-only'?'<p class="finance-credit-readonly">Read-only database lookup. Secure backend is unavailable; wallet-credit actions still require deployed Cloud Functions.</p>':''}
+ </section>`;
 }
 async function financeCheckMissingLoan(){
- const loanId=String(document.getElementById('financeLoanSearchInput').value||'').trim();
+ const loanId=String(document.getElementById('financeLoanSearchInput').value||'').trim().toUpperCase();
  const pane=document.getElementById('financeLoanCheckResult');
- if(!/^LN[A-Za-z0-9_-]{4,40}$/.test(loanId))return financeBridgeNotify('Enter a valid loan number such as LN12345678.','error');
- pane.innerHTML='<p class="finance-bridge-muted">Checking verified loan credit ledger…</p>';
+ const button=document.getElementById('financeLoanCheckBtn');
+ if(!/^LN[A-Za-z0-9_-]{4,40}$/.test(loanId))return financeBridgeNotify('Enter a valid loan number, for example LN12345678.','error');
+ if(!currentAdmin||!auth.currentUser)return financeBridgeNotify('Admin authentication required.','error');
+ pane.innerHTML='<div class="finance-credit-loading"><span class="finance-spinner" aria-hidden="true">◌</span> Checking loan and wallet ledger…</div>';
+ if(button){button.disabled=true;button.textContent='Checking…';}
  try{
-  const r=await financeBridgeCall('financeCheckLoanCredit',{loanId});
-  pane.innerHTML=`<article class="finance-bridge-line"><h3>Loan ${financeBridgeEsc(r.loanId)}</h3>
-   <p class="finance-bridge-muted">Account ${financeBridgeEsc(r.account)} · ${financeBridgeEsc(r.status)}</p>
-   <div><strong>${financeFmt(r.amount)}</strong> · ${Number(r.tenure)} months · EMI ${financeFmt(r.emi)}</div>
-   <p class="finance-bridge-muted">Rate ${Number(r.interestRate)}% · Processing fee ${financeFmt(r.processingFee)}</p>
-   <p><strong>${financeBridgeEsc(r.creditStatus)}</strong></p>
-   ${r.recorded?`<p class="finance-bridge-muted">Transaction ID: ${financeBridgeEsc(r.transactionId)}</p>`:''}
-   ${r.eligibleToCredit?`<button class="btn btn-primary" onclick="financeReconcileLoan('${financeBridgeEsc(r.loanId)}')">Review &amp; credit missing wallet funds</button>`:''}
-   ${!r.recorded?'<p class="finance-bridge-muted">No verified wallet credit is recorded in this new ledger. This alone cannot prove no earlier manual transfer occurred.</p>':''}
-   </article>`;
- }catch(e){pane.textContent='Unable to check loan: '+(e.message||e);}
+  let r;
+  try{r=await financeBridgeCall('financeCheckLoanCredit',{loanId});}
+  catch(error){
+   const code=String(error?.code||'').toLowerCase();
+   if(code.includes('permission-denied')||code.includes('unauthenticated')||code.includes('invalid-argument'))throw error;
+   try{r=await financeLocalReadOnlyLoanCheck(loanId);}
+   catch(readError){throw new Error(financeBridgeFriendlyError(error)+' Database read-only check also failed: '+(readError?.message||readError));}
+  }
+  pane.innerHTML=financeRenderLoanStatus(r);
+ }catch(e){pane.innerHTML='<div class="finance-credit-error"><strong>Could not check the loan</strong><span>'+financeBridgeEsc(financeBridgeFriendlyError(e))+'</span></div>';}
+ finally{if(button){button.disabled=false;button.textContent='Check payment status';}}
 }
 async function financeReconcileLoan(loanId){
  if(!window.confirm('Confirm this older approved loan was NOT credited by any previous/manual channel. A duplicate credit can lose funds. Credit this loan into the wallet once?'))return;
@@ -118,20 +165,5 @@ async function financeReconcileLoan(loanId){
   const r=await financeBridgeCall('financeReconcileOldLoan',{loanId,confirmLegacyCredit:true});
   financeBridgeNotify('Wallet credit recorded. '+financeFmt(r.amount)+' · '+(r.transactionId||loanId),'success');
   await financeCheckMissingLoan();
- }catch(e){financeBridgeNotify('Credit failed: '+(e.message||e),'error');}
-}
-async function financeShowOldLoans(cursor='',append=false){
- const el=document.getElementById('financeLegacyLoanList');
- if(!append)el.innerHTML='<p class="finance-bridge-muted">Checking previously approved loans…</p>';
- try{
-  const r=await financeBridgeCall('financeListLegacyLoans',{cursor});
-  const rows=r.loans||[];
-  const pieces=rows.map(v=>`<div class="finance-bridge-line"><b>${financeBridgeEsc(v.loanId)}</b> — ${financeFmt(v.amount)} · ${financeBridgeEsc(v.accNo)} · ${financeBridgeEsc(v.status)}<button class="btn btn-secondary btn-sm" onclick="financeReconcileLoan('${financeBridgeEsc(v.loanId)}')">Review and credit</button></div>`).join('');
-  const old=append ? el.querySelector('#financeLegacyMore')?.outerHTML : null;
-  if(append){const more=el.querySelector('#financeLegacyMore');if(more)more.remove();el.insertAdjacentHTML('beforeend',pieces)}
-  else el.innerHTML=pieces||'<p class="finance-bridge-muted">No eligible loans on this page.</p>';
-  if(r.nextCursor){const cursorText=JSON.stringify(r.nextCursor);
-   el.insertAdjacentHTML('beforeend',`<button id="financeLegacyMore" class="btn btn-outlined btn-sm" onclick='financeShowOldLoans(${cursorText},true)'>Load more older loans</button>`);
-  }
- }catch(e){el.insertAdjacentHTML('beforeend',`<p class="finance-bridge-muted">Unable to load older loans: ${financeBridgeEsc(e.message||e)}</p>`);}
+ }catch(e){financeBridgeNotify('Credit failed: '+financeBridgeFriendlyError(e),'error');}
 }
