@@ -22,6 +22,25 @@
     if(!user)throw new Error('Sign in with your PlaycodeX Google account first.');
     return {db:root.firebase.database(),uid:user.uid};
   }
+  /* Firebase Realtime Database may initially invoke a transaction with null
+     when the value exists remotely but is not cached locally.  A live value
+     listener primes the cache and remains attached throughout the transaction,
+     so returning undefined for an actually-missing record does not abort a
+     valid loan before the server's value is available. */
+  async function transactionOnExistingNode(ref, transform, notFoundMessage){
+    let listener=null;
+    const loaded=new Promise((resolve,reject)=>{
+      listener=snapshot=>resolve(snapshot);
+      ref.on('value',listener,reject);
+    });
+    try {
+      const current=await loaded;
+      if(!current.exists())throw new Error(notFoundMessage||'Record not found.');
+      return await ref.transaction(transform,undefined,false);
+    } finally {
+      if(listener)ref.off('value',listener);
+    }
+  }
   async function getAccount(db,acc){
     const snap=await db.ref('users/'+accKey(acc)).once('value');
     if(!snap.exists())throw new Error('PlaycodeX customer account not found.');
@@ -67,7 +86,7 @@
     acc=accKey(acc);
     const ref=db.ref('users/'+acc);
     let reason='';
-    const result=await ref.transaction(user=>{
+    const result=await transactionOnExistingNode(ref,user=>{
       if(!user || typeof user!=='object'){reason='Customer account no longer exists.';return;}
       const ops=user.financeWalletOps||{};
       if(ops[op])return;
@@ -77,7 +96,7 @@
       if(!Number.isSafeInteger(after) || after<0){reason=delta<0?'Insufficient available balance.':'Invalid balance result.';return;}
       return {...user,balance:round(after), financeWalletOps:{...ops,[op]:{
         amount:round(delta),balanceAfter:round(after),at:Date.now(),...meta}}};
-    },undefined,false);
+    },'Customer account not found.');
     const final=result.snapshot&&result.snapshot.val();
     const marker=final?.financeWalletOps?.[op];
     if(!marker)throw new Error(reason || 'Wallet operation was rejected by Firebase. Check your database permissions.');
@@ -87,7 +106,7 @@
   }
   async function lockLoan(c,id,mode){
     let reason='';
-    const result=await c.db.ref('loans/'+id).transaction(l=>{
+    const result=await transactionOnExistingNode(c.db.ref('loans/'+id),l=>{
       if(!l){reason='Loan not found.';return;}
       const status=String(l.status||'');
       if(mode==='approve' && status!=='Pending'){reason='Only pending loans can be approved.';return;}
@@ -96,7 +115,7 @@
       const lock=l.financeProcessing;
       if(lock && lock.uid!==c.uid && (Date.now()-Number(lock.at||0))<90000){reason='Another administrator is processing this loan.';return;}
       return {...l,financeProcessing:{uid:c.uid,action:mode,at:Date.now()}};
-    },undefined,false);
+    },'Loan number not found.');
     if(!result.committed)throw new Error(reason||'Loan operation was not accepted.');
     return {...result.snapshot.val(),loanId:id};
   }
@@ -152,11 +171,11 @@
   async function rejectLoan(c,id){
     await requireAdmin(c);
     let reason='';
-    const result=await c.db.ref('loans/'+id).transaction(l=>{
+    const result=await transactionOnExistingNode(c.db.ref('loans/'+id),l=>{
       if(!l || l.status!=='Pending'){reason='Only pending loans can be rejected.';return;}
       if(l.financeWalletOps || l.walletCreditStatus==='credited' || l.financeProcessing){reason='This loan is already being processed.';return;}
       return {...l,status:'Rejected',isActive:false,decisionDate:new Date().toISOString()};
-    },undefined,false);
+    },'Loan number not found.');
     if(!result.committed)throw new Error(reason||'Unable to reject loan.');
     const loan=result.snapshot.val(),acc=accKey(loan.accNo);
     const [np,nv]=notify(acc,'NTFLOANREJECT_'+id,'Loan application declined',
@@ -208,12 +227,12 @@
     const before=oldSnap.val(),acc=accKey(before.accNo);
     if((action==='paid' && before.status==='Paid')||(action==='failed' && before.status==='Failed'))return {requestId:id,status:before.status,alreadyFinal:true};
     let reason='';
-    const lock=await ref.transaction(v=>{
+    const lock=await transactionOnExistingNode(ref,v=>{
       if(!v){reason='Payout request not found.';return;}
       if(v.status==='Processing' && v.processing?.uid===c.uid && v.processing?.action===action)return v;
       if(v.status!=='Pending'){reason='Payout is already being reviewed.';return;}
       return {...v,status:'Processing',processing:{uid:c.uid,action,at:Date.now()}};
-    },undefined,false);
+    },'Payout request not found.');
     if(!lock.committed)throw new Error(reason||'Payout request is no longer pending.');
     const date=new Date().toISOString(),base='upiPayoutRequests/'+id;
     if(action==='paid'){
@@ -251,5 +270,5 @@
       default:throw new Error('Unknown PlaycodeX Finance operation.');
     }
   }
-  root.FinanceRTDB={call, version:'5.0.0',mode:'realtime-database-only'};
+  root.FinanceRTDB={call, version:'5.1.0',mode:'realtime-database-only'};
 })(typeof window==='undefined'?globalThis:window);
