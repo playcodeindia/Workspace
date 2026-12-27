@@ -1,6 +1,6 @@
-/* PlaycodeX Workspace — Finance wallet & UPI payout UI.
- * All financial mutations occur in deployed callable Cloud Functions.
- * The static website does not send money through UPI on its own.
+/* PlaycodeX Workspace — shared Firebase Realtime Database finance bridge.
+ * No Cloud Functions or paid backend required. External UPI transfer is manual.
+ * Production requires properly scoped Firebase database rules.
  */
 'use strict';
 let financeUpiDraftKey = null;
@@ -8,9 +8,7 @@ const financeBridgeEsc = value => String(value ?? '').replace(/[&<>"']/g, s=>({'
 function financeFmt(value){return typeof formatINR==='function'?formatINR(Number(value)||0):'₹'+Number(value||0).toFixed(2)}
 async function financeBridgeCall(fn, payload={}){
  if(!auth.currentUser) throw new Error('Sign in with your linked Google account to continue.');
- if(!firebase.functions) throw new Error('Finance backend is not configured. Firebase Functions SDK missing.');
- const result = await firebase.app().functions('asia-south1').httpsCallable(fn)(payload);
- return result.data || {};
+ return FinanceRTDB.call(fn,payload,{accountNo:String(currentUser?.accNo||'')});
 }
 function financeBridgeNotify(message,type='info'){
  if(typeof showAnimatedToast==='function') showAnimatedToast(message,type);
@@ -90,13 +88,10 @@ async function financeFailPayout(requestId){
 }
 function financeBridgeFriendlyError(error){
  const code=String(error?.code||'').toLowerCase();
- const msg=String(error?.message||'');
- if(code.includes('permission-denied'))return 'This Firebase login is not registered as an authorized finance admin. Add the admin Firebase Auth UID to adminAuthUids in the Firebase Console.';
- if(code.includes('unauthenticated'))return 'Firebase authentication expired. Please sign in again.';
- if(code.includes('not-found'))return 'Finance Cloud Functions are not deployed in asia-south1, or the requested loan does not exist.';
- if(code.includes('internal'))return 'Finance backend returned an internal error. Check Firebase Functions logs and confirm Cloud Functions are deployed. The website cannot safely bypass the backend for wallet credits.';
- if(code.includes('unavailable')||code.includes('deadline-exceeded'))return 'Finance backend is temporarily unreachable. Check Firebase Functions deployment and network access.';
- return msg||'The finance operation could not be completed.';
+ const msg=String(error?.message||error||'');
+ if(code.includes('permission-denied'))return 'Firebase database permission denied. Check the Realtime Database rules and your admin role.';
+ if(code.includes('network')||code.includes('disconnected'))return 'Firebase database connection interrupted. Please reconnect and retry.';
+ return msg||'The PlaycodeX finance operation could not be completed.';
 }
 function financeOpenAdminLoanCheck(){
  if(!currentAdmin||!auth.currentUser)return financeBridgeNotify('Admin authentication required.','error');
@@ -135,29 +130,23 @@ function financeRenderLoanStatus(r){
   <div class="finance-credit-foot"><span>Processing fee</span><b>${financeFmt(r.processingFee)}</b></div>
   ${r.transactionId?`<div class="finance-credit-reference"><span>Wallet transaction ID</span><b>${financeBridgeEsc(r.transactionId)}</b></div>`:''}
   ${r.eligibleToCredit?`<button class="btn btn-primary finance-credit-action" onclick="financeReconcileLoan('${loanId}')">Manually reconcile missing credit</button><p class="finance-credit-caution">This can change real customer wallet funds. Confirm against the old payment history first.</p>`:''}
-  ${r.source==='read-only'?'<p class="finance-credit-readonly">Read-only database lookup. Secure backend is unavailable; wallet-credit actions still require deployed Cloud Functions.</p>':''}
+  ${r.source==='rtdb'?'<p class="finance-credit-readonly">Checked against the shared PlaycodeX Realtime Database ledger. Historical off-system payments cannot be confirmed here.</p>':''}
  </section>`;
 }
 async function financeCheckMissingLoan(){
  const loanId=String(document.getElementById('financeLoanSearchInput').value||'').trim().toUpperCase();
  const pane=document.getElementById('financeLoanCheckResult');
  const button=document.getElementById('financeLoanCheckBtn');
- if(!/^LN[A-Za-z0-9_-]{4,40}$/.test(loanId))return financeBridgeNotify('Enter a valid loan number, for example LN12345678.','error');
+ if(!/^LN[A-Z0-9_-]{4,40}$/.test(loanId))return financeBridgeNotify('Enter a valid loan number, e.g. LN12345678.','error');
  if(!currentAdmin||!auth.currentUser)return financeBridgeNotify('Admin authentication required.','error');
  pane.innerHTML='<div class="finance-credit-loading"><span class="finance-spinner" aria-hidden="true">◌</span> Checking loan and wallet ledger…</div>';
  if(button){button.disabled=true;button.textContent='Checking…';}
- try{
-  let r;
-  try{r=await financeBridgeCall('financeCheckLoanCredit',{loanId});}
-  catch(error){
-   const code=String(error?.code||'').toLowerCase();
-   if(code.includes('permission-denied')||code.includes('unauthenticated')||code.includes('invalid-argument'))throw error;
-   try{r=await financeLocalReadOnlyLoanCheck(loanId);}
-   catch(readError){throw new Error(financeBridgeFriendlyError(error)+' Database read-only check also failed: '+(readError?.message||readError));}
-  }
-  pane.innerHTML=financeRenderLoanStatus(r);
- }catch(e){pane.innerHTML='<div class="finance-credit-error"><strong>Could not check the loan</strong><span>'+financeBridgeEsc(financeBridgeFriendlyError(e))+'</span></div>';}
- finally{if(button){button.disabled=false;button.textContent='Check payment status';}}
+ try {
+   const result=await financeBridgeCall('financeCheckLoanCredit',{loanId});
+   pane.innerHTML=financeRenderLoanStatus(result);
+ } catch(e) {
+   pane.innerHTML='<div class="finance-credit-error"><strong>Unable to check loan</strong><span>'+financeBridgeEsc(financeBridgeFriendlyError(e))+'</span></div>';
+ } finally {if(button){button.disabled=false;button.textContent='Check payment status';}}
 }
 async function financeReconcileLoan(loanId){
  if(!window.confirm('Confirm this older approved loan was NOT credited by any previous/manual channel. A duplicate credit can lose funds. Credit this loan into the wallet once?'))return;
